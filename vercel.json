@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @davinci/web build && node scripts/build-vercel.mjs",
+  "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/index.mjs": { "maxDuration": 60, "memory": 1024, "includeFiles": "build/**" }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/mcp", "destination": "/api/index" },
+    { "source": "/.well-known/:path*", "destination": "/api/index" }
+  ]
+}

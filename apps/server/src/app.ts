@@ -310,7 +310,10 @@ export async function buildApp(config: Config, opts: { db?: Db; provider?: LlmPr
     const body = parse(z.object({ n: z.number().int().min(1).max(10).default(3), modes: z.array(ModeSchema).min(1).optional(), scenario_ids: z.array(z.string()).optional() }).strict(), req.body ?? {});
     if (listBenchmarks(db).some((b) => b.status === 'running')) throw new HttpError(409, 'A benchmark is already running');
     busy++;
-    return startBenchmark({ db, mcpUrl: mcpUrlFn(), provider, n: body.n, modes: body.modes as Mode[] | undefined, scenarioIds: body.scenario_ids, onDone: () => busy-- });
+    const { done, ...started } = startBenchmark({ db, mcpUrl: mcpUrlFn(), provider, n: body.n, modes: body.modes as Mode[] | undefined, scenarioIds: body.scenario_ids, onDone: () => busy-- });
+    // Serverless platforms may freeze work after the response, so finish the run first there.
+    if (process.env.VERCEL) await done;
+    return started;
   });
   app.get('/api/benchmarks', async () => ({ label: BENCHMARK_LABEL, runs: listBenchmarks(db) }));
   app.get('/api/benchmarks/latest', async () => {

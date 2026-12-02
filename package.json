@@ -2,7 +2,9 @@
   "name": "davinci-decision-service",
   "private": true,
   "packageManager": "pnpm@9.15.9",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20 <23"
+  },
   "scripts": {
     "dev": "pnpm -r --parallel --filter @davinci/server --filter @davinci/web dev",
     "build": "pnpm --filter @davinci/web build",
@@ -11,6 +13,13 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm typecheck && pnpm --filter @davinci/engine test && pnpm --filter @davinci/server test && pnpm --filter @davinci/web test:e2e",
     "test:unit": "pnpm --filter @davinci/engine test && pnpm --filter @davinci/server test",
-    "inspector": "npx @modelcontextprotocol/inspector"
+    "inspector": "npx @modelcontextprotocol/inspector",
+    "build:vercel": "pnpm --filter @davinci/web build && node scripts/build-vercel.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

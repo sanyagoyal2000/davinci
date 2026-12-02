@@ -79,7 +79,7 @@ export function startBenchmark(opts: { db: Db; mcpUrl: string; provider: LlmProv
   for (const mode of modes) for (const s of scenarios) for (let i = 0; i < opts.n; i++) jobs.push({ mode, scenario: s.id });
   const positives = Object.fromEntries(scenarios.map((s) => [s.id, s.eligibility === 'positive']));
 
-  void (async () => {
+  const done = (async () => {
     const results: AgentRunResult[] = [];
     const concurrency = opts.provider ? 3 : 1;
     let next = 0;
@@ -100,7 +100,7 @@ export function startBenchmark(opts: { db: Db; mcpUrl: string; provider: LlmProv
       opts.onDone?.();
     }
   })();
-  return { id, release_version: release, config };
+  return { id, release_version: release, config, done };
 }
 
 export function listBenchmarks(db: Db) {

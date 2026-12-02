@@ -9,12 +9,18 @@ import { dirname, join } from 'node:path';
  */
 let cached: string | null = null;
 
+declare const __EXT_APPS_BUNDLE__: string | undefined;
+
 function appBundle(): string {
+  if (typeof __EXT_APPS_BUNDLE__ === 'string') return transform(__EXT_APPS_BUNDLE__);
   const require = createRequire(import.meta.url);
   const serverEntry = require.resolve('@modelcontextprotocol/ext-apps/server');
   // .../dist/src/server/index.js → .../dist/src/app-with-deps.js
   const file = join(dirname(serverEntry), '..', 'app-with-deps.js');
-  const src = readFileSync(file, 'utf8');
+  return transform(readFileSync(file, 'utf8'));
+}
+
+function transform(src: string): string {
   const m = src.match(/export\s*\{([^}]*)\};?\s*$/);
   if (!m) throw new Error('Unexpected ext-apps bundle format');
   const entries = m[1].split(',').map((p) => p.trim().split(/\s+as\s+/));

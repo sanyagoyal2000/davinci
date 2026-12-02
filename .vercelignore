@@ -1,0 +1,8 @@
+node_modules
+**/node_modules
+build
+apps/web/dist
+apps/server/data
+**/test-results
+**/playwright-report
+.env
