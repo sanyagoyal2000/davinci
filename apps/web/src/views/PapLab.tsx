@@ -55,7 +55,7 @@ export function PapLab({ scenarioId }: { scenarioId: string }) {
         <div>
           <h2>Ridgeline stays the company. DaVinci operates the capability.</h2>
           <p>A server-side test client fetches the discovery document over HTTP, validates selected fields, connects with the MCP SDK client, lists tools and evaluates the current scenario ({scenarioId}).</p>
-          <p><b>Scope:</b> PAP tests how an agent reaches a <i>known</i> brand’s service from the brand’s domain. It is not global product discovery, and no live Muse or ChatGPT connection is involved.</p>
+          <p><b>A bounded compatibility experiment.</b> It tests how a client reaches a <i>known</i> brand’s service from the brand’s domain file. No universal discovery, no Muse adoption, no protocol changes, and no live ChatGPT or Muse connection.</p>
         </div>
         <div className="identity-line">
           <span>Personal agent<br /><small>Test client</small></span>

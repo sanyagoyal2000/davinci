@@ -12,10 +12,8 @@ beforeEach(async () => {
   await t.api('POST', '/api/demo/reset', {});
 });
 
-const publishLayer = async () => {
-  await t.api('POST', '/api/proposals/kp-cg-layer/approve', {});
-  await t.api('POST', '/api/releases/publish', {});
-};
+// Layering guidance is published in the seed (release v1).
+const publishLayer = async () => {};
 
 describe('mock agent runs (scripted, graded on four checks)', () => {
   it('service mode asks the simulated shopper for chest and passes every check (AC6)', async () => {
@@ -32,7 +30,7 @@ describe('mock agent runs (scripted, graded on four checks)', () => {
     expect(final).toMatchObject({ product_id: 'RL-CG3L', size: 'L', status: 'verified_match' });
     const done = events.find((e) => e.event === 'done')!.data;
     const stored = (await t.api('GET', `/api/agent-runs/${done.id}`)).body;
-    expect(stored.release_version).toBe(2);
+    expect(stored.release_version).toBe(1);
   });
 
   it('basic and enriched modes never call tools', async () => {
@@ -60,8 +58,9 @@ describe('mock agent runs (scripted, graded on four checks)', () => {
       await new Promise((r) => setTimeout(r, 50));
     }
     expect(b.status).toBe('complete');
-    expect(b.results.per_mode.basic.qurr).toEqual({ x: 1, y: 2 }); // s2 only
-    expect(b.results.per_mode.service.cdsr.y).toBe(3);
+    expect(b.results.per_mode.basic.qurr).toEqual({ x: 0, y: 3 }); // basic data verifies nothing
+    expect(b.results.per_mode.service.qurr).toEqual({ x: 2, y: 3 }); // s1 + s2; s4 waits for the helmet answer
+    expect(b.results.per_mode.service.cdsr.y).toBe(4);
     expect(b.release_version).toBe(1);
     const latest = (await t.api('GET', '/api/benchmarks/latest')).body;
     expect(latest.label).toContain('not evidence of external platform behaviour');
@@ -106,7 +105,7 @@ describe('host chat (mock) uses real MCP tools', () => {
     const first = (await t.api('POST', '/api/host/chat', { history: [], message: NEED })).body;
     const r = (await t.api('POST', '/api/host/chat', { history: [], message: 'what do you think of the colour?', request: first.request })).body;
     expect(r.tools).toEqual([]);
-    expect(r.reply).toContain('I can update your budget');
+    expect(r.reply).toContain('I can adjust your search');
     const bad = (await t.api('POST', '/api/host/chat', { history: [], message: 'my chest is 200 cm', request: first.request })).body;
     expect(bad.reply).toContain('outside the 70–140 cm range');
     expect(bad.tools).toEqual([]);

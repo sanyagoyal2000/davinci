@@ -61,8 +61,9 @@ describe('MCP server (Streamable HTTP, SDK client)', () => {
     }
     const [find, ev, cmp, buy] = results.map((r) => r.structuredContent as any);
     expect(find.candidates.map((c: any) => c.id)).toEqual(['RL-CG3L', 'RL-MNP']);
-    expect(ev.candidates[0].status).toBe('unverified');
-    expect(ev.unknown_product_facts).toEqual(['Fits over a thick fleece']);
+    expect(ev.candidates[0].status).toBe('needs_clarification');
+    expect(ev.missing_user_inputs).toEqual(['chest_measurement_cm']);
+    expect(ev.unknown_product_facts).toEqual([]);
     expect(cmp.candidates[0].id).toBe('RL-MNP');
     expect(cmp.trade_offs.length).toBeGreaterThan(0);
     expect(buy.purchase_options.map((p: any) => p.seller)).toEqual(['Ridgeline direct', 'Authorized retailer']);

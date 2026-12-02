@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAppState } from '../App';
 import { KIND_LABEL, QUALIFICATIONS, WHY, questionFor } from '../copy';
 import { Badge, useToast } from '../ui';
+import { Results } from './Results';
 
 interface Proposal {
   id: string;
@@ -37,9 +38,10 @@ export function groupOf(p: Proposal): Group {
   if (p.status === 'held' || p.risk === 'high' || p.expert_requested) return 'blocked';
   return 'review';
 }
+const REQ_LABEL: Record<string, string> = { layer: 'Fits over a thick fleece', alpine: 'Alpine winter climbing', helmet_compatible: 'Hood fits over a climbing helmet', multiday: 'Multi-day hiking', rain_sustained: 'Sustained rain' };
 const SOURCE_TYPE: Record<string, string> = { spec: 'Product specification', support_record: 'Support records', review_summary: 'Reviews', product_team_brief: 'Product team' };
 
-export function BrandWorkspace({ sel, setSel }: { sel: string; setSel: (id: string) => void }) {
+export function BrandWorkspace({ sel, setSel, tab, setTab }: { sel: string; setSel: (id: string) => void; tab: 'questions' | 'results'; setTab: (t: 'questions' | 'results') => void }) {
   const proposals = useQuery({ queryKey: ['proposals'], queryFn: () => api<Proposal[]>('/api/proposals') });
   const sources = useQuery({ queryKey: ['sources'], queryFn: () => api<Source[]>('/api/sources') });
   const products = useQuery({ queryKey: ['products'], queryFn: () => api<Product[]>('/api/products'), staleTime: Infinity });
@@ -50,6 +52,12 @@ export function BrandWorkspace({ sel, setSel }: { sel: string; setSel: (id: stri
   const list = proposals.data ?? [];
   const p = list.find((x) => x.id === sel) ?? list.find((x) => groupOf(x) === 'review') ?? list[0];
   const pname = (id: string) => products.data?.find((x) => x.id === id)?.name ?? id;
+  const asked = (q: Proposal) => {
+    const u = (unanswered.data?.questions ?? []).find((x: any) => x.requirement_key === q.requirement_key || x.fact === REQ_LABEL[q.requirement_key]);
+    if (!u) return null;
+    const parts = [u.sample_count ? `${u.sample_count} sample requests` : null, u.count ? `${u.count} this session` : null].filter(Boolean);
+    return parts.length ? `Asked: ${parts.join(' + ')}` : null;
+  };
 
   const publish = useMutation({
     mutationFn: () => api<{ version: number }>('/api/releases/publish', { body: {} }),
@@ -63,13 +71,15 @@ export function BrandWorkspace({ sel, setSel }: { sel: string; setSel: (id: stri
 
   return (
     <section aria-labelledby="ws-h1">
-      <div className="page-head">
-        <div>
-          <div className="eyebrow">BRAND WORKSPACE · RIDGELINE OUTDOOR</div>
-          <h1 id="ws-h1">Answer the questions shoppers and their agents are asking</h1>
-          <p className="sub">Used by Ridgeline merchandising, e-commerce and support leads, with DaVinci customer success. Approving creates a draft; publishing updates the local decision service.</p>
+      <div className="view-bar">
+        <h1 id="ws-h1" className="view-h" style={{ margin: 0 }}>Ridgeline workspace</h1>
+        <div className="seg seg-sm" role="tablist" aria-label="Workspace">
+          <button role="tab" aria-selected={tab === 'questions'} className={tab === 'questions' ? 'on' : ''} onClick={() => setTab('questions')}>Questions</button>
+          <button role="tab" aria-selected={tab === 'results'} className={tab === 'results' ? 'on' : ''} onClick={() => setTab('results')} data-testid="results-tab">Results</button>
         </div>
       </div>
+      <p className="view-sub">Turn what shoppers and their agents can’t get answered into published product knowledge.</p>
+      {tab === 'results' ? <Results /> : <>
 
       <div className="publish-bar" data-testid="publish-bar">
         <div>
@@ -92,7 +102,8 @@ export function BrandWorkspace({ sel, setSel }: { sel: string; setSel: (id: stri
                 {items.map((q) => (
                   <button key={q.id} type="button" className={`ws-item ${q.id === p?.id ? 'sel' : ''}`} aria-pressed={q.id === p?.id} onClick={() => setSel(q.id)} data-testid={`q-${q.id}`}>
                     <span className="ws-item-q">{questionFor(q.requirement_key, pname(q.product_id))}</span>
-                    <span className="ws-item-m">{KIND_LABEL[q.kind]}{q.created_by === 'llm' ? ' · drafted from sources' : ''}{q.expert_requested && !q.published ? ' · evidence requested' : ''}</span>
+                    <span className="ws-item-m">{KIND_LABEL[q.kind]}{q.created_by === 'llm' ? ' · drafted' : ''}{q.expert_requested && !q.published ? ' · evidence requested' : ''}</span>
+                    {asked(q) && <span className="ws-item-c" data-testid={`count-${q.id}`}>{asked(q)}</span>}
                   </button>
                 ))}
               </div>
@@ -103,7 +114,7 @@ export function BrandWorkspace({ sel, setSel }: { sel: string; setSel: (id: stri
       </div>
 
       <div className="ws-secondary">
-        <OpenQuestions data={unanswered.data} />
+        <RouteStatus release={state?.release.version} />
         <details className="fold">
           <summary>Draft proposals from sources</summary>
           <DraftPanel sources={sources.data ?? []} onCreated={setSel} />
@@ -113,11 +124,12 @@ export function BrandWorkspace({ sel, setSel }: { sel: string; setSel: (id: stri
           <ReleaseHistory />
         </details>
       </div>
+      </>}
     </section>
   );
 }
 
-function Detail({ p, product, sources, asked }: { p: Proposal; product: string; sources: Source[]; asked: { fact: string; count: number }[] }) {
+function Detail({ p, product, sources, asked }: { p: Proposal; product: string; sources: Source[]; asked: { fact: string; count: number; sample_count?: number }[] }) {
   const qc = useQueryClient();
   const notify = useToast();
   const preview = useQuery({ queryKey: ['preview', p.id], queryFn: () => api<any>(`/api/proposals/${p.id}/preview`) });
@@ -141,8 +153,7 @@ function Detail({ p, product, sources, asked }: { p: Proposal; product: string; 
   });
   const g = groupOf(p);
   const cited = [...new Set(p.evidence.map((e) => e.source_id))].map((id) => sources.find((s) => s.id === id)).filter(Boolean) as Source[];
-  const reqLabel: Record<string, string> = { layer: 'Fits over a thick fleece', alpine: 'Alpine winter climbing', multiday: 'Multi-day hiking', rain_sustained: 'Sustained rain' };
-  const seen = asked.find((a) => a.fact === reqLabel[p.requirement_key]);
+  const seen = asked.find((a: any) => a.fact === REQ_LABEL[p.requirement_key]) as { count: number; sample_count?: number } | undefined;
   const high = p.risk === 'high';
 
   return (
@@ -152,7 +163,7 @@ function Detail({ p, product, sources, asked }: { p: Proposal; product: string; 
       <div className="ws-why">
         <b>Why it matters</b>
         <p>{WHY[p.requirement_key] ?? 'It changes what shoppers and their agents can be told about this product.'}</p>
-        {seen && <span className="chip">Unconfirmed in {seen.count} shopper or agent request{seen.count > 1 ? 's' : ''} so far</span>}
+        {seen && (seen.count + (seen.sample_count ?? 0)) > 0 && <span className="chip">Hit by {seen.sample_count ? `${seen.sample_count} sample requests` : ''}{seen.sample_count && seen.count ? ' + ' : ''}{seen.count ? `${seen.count} this session` : ''}</span>}
       </div>
 
       <h3>What Ridgeline already knows</h3>
@@ -224,18 +235,21 @@ function Detail({ p, product, sources, asked }: { p: Proposal; product: string; 
   );
 }
 
-function OpenQuestions({ data }: { data: any }) {
+function RouteStatus({ release }: { release?: number }) {
+  const rows: [string, string, string][] = [
+    ['Decision service (MCP)', `Live locally · release v${release ?? '…'}`, 'live'],
+    ['Product feed', 'Simulated · would carry the answer at the next feed sync', 'sim'],
+    ['Page markup (JSON-LD)', 'Simulated · updates when the brand site republishes', 'sim'],
+    ['ChatGPT app', 'Not connected · would call the same service if a host installs it', 'off'],
+    ['PAP discovery', 'Local test only · see PAP lab', 'sim'],
+  ];
   return (
-    <div className="card" data-testid="unanswered">
-      <h2>Open questions from shoppers and agents</h2>
-      <p className="muted small">Product facts the service couldn’t confirm, from shopper and agent requests in this demo.</p>
-      {!data?.questions.length && <p className="muted small">None recorded yet.</p>}
-      {data?.questions.map((u: any) => (
-        <div className="uq" key={u.fact}>
-          <span>{u.fact} <span className="rl-fine">· {u.count}×</span></span>
-          <span className="muted small">{u.status}</span>
-        </div>
+    <div className="card" data-testid="routes">
+      <h2>Where answers go</h2>
+      {rows.map(([r, s, k]) => (
+        <div className="conn" key={r}><span>{r}</span><span className={`route route-${k}`}>{s}</span></div>
       ))}
+      <p className="rl-fine">Only the local decision service is real in this demo. External hosts refresh on their own schedules; nothing here updates instantly.</p>
     </div>
   );
 }

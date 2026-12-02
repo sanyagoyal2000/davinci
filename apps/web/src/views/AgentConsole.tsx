@@ -236,7 +236,7 @@ function ShopperReply({ ctx }: { ctx: ShopperContext }) {
 // ---------- Live LLM agent run ----------
 type Ev = { kind: string; [k: string]: any };
 
-function LiveRun({ scenarioId, mode }: { scenarioId: string; mode: Mode }) {
+export function LiveRun({ scenarioId, mode }: { scenarioId: string; mode: Mode }) {
   const [events, setEvents] = useState<Ev[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');

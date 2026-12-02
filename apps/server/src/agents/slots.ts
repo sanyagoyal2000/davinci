@@ -84,7 +84,7 @@ export function applyFollowUp(requirements: Requirement[], ctx: ShopperContext, 
 }
 
 export const HELP =
-  'I can update your budget (e.g. “my budget is £150”), your chest measurement (“my chest is 96 cm”), your fit preference (“roomy fit”) or how you’ll use the jacket (“light rain only”, “alpine winter climbing”).';
+  'I can’t answer that from Ridgeline’s product information, but I can adjust your search: a new budget (“under £150”), your chest measurement (“chest 96 cm”), a roomier fit, or how you’ll use it (“light rain only”, “fits over a helmet”).';
 
 export function suggestions(kind: string | undefined): string[] {
   const base = ['Actually my budget is £150', 'I prefer a roomy fit', 'It’s only for light rain'];

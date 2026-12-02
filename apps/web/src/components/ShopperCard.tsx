@@ -26,6 +26,7 @@ export function ShopperCard({
   const res = ev.structured!;
   const hasFit = d.requirements.some((r) => r.key === 'layer');
   const showAsk = s.kind === 'ask' || (editing && hasFit);
+
   const rec = s.recommended;
 
   const buy = rec && (
@@ -125,14 +126,17 @@ export function ShopperCard({
       {s.kind === 'qualified' && (
         <div className="rl-qual" data-testid="rl-qual">
           <b>Not yet confirmed by Ridgeline:</b> {s.gaps.map((g) => g.toLowerCase()).join(', ')}.
-          <div>This question has been passed to Ridgeline's product team. Everything else above is confirmed by the brand.</div>
+          <div>Everything else above is confirmed. If this matters for your plans, check it with Ridgeline before buying.</div>
         </div>
       )}
 
       {s.kind === 'mismatch' && (
         <div className="rl-mis" data-testid="rl-mis">
           <b>No product is recommended for this request as stated.</b>
-          <div>You can change the budget or how you'll use the jacket, and the assistant will check again.</div>
+          <div>Change the budget, size or how you’ll use it, and the assistant will check again.</div>
+          {hasFit && d.shopper_context.chest_measurement_cm !== undefined && !editing && (
+            <button className="linkish" onClick={() => setEditing(true)}>Change measurement or fit</button>
+          )}
         </div>
       )}
 

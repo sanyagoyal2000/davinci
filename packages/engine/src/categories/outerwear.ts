@@ -20,6 +20,7 @@ export const OUTERWEAR_LABELS: Record<string, string> = {
   packable: 'Packs small',
   layer: 'Fits over a thick fleece',
   alpine: 'Alpine winter climbing',
+  helmet_compatible: 'Hood fits over a climbing helmet',
 };
 
 export const MEASUREMENT_RANGE = { min: 70, max: 140 } as const;
@@ -124,7 +125,8 @@ function parseNeed(text: string): Requirement[] {
   if (/alpine|winter climb|mountaineer/.test(t)) add('alpine');
   if (/(light|drizzle|showers?).{0,20}rain|rainy city|commute/.test(t)) add('rain_light');
   else if (/waterproof|sustained rain|downpour|wet[- ]weather|rain protection/.test(t)) add('rain_sustained');
-  if (/(\d+|several|multi)[- ]?(day|days)|multi-?day|backpack|trek/.test(t)) add('multiday');
+  if (/(\d+|several|multi)[- ]?(day|days)|multi-?day|backpack|trek/.test(t) && !/\ba day\b/.test(t)) add('multiday');
+  if (/helmet/.test(t)) add('helmet_compatible');
   if (/pack(s|able)? (small|into)|packable|packs small/.test(t)) add('packable');
   if (/fleece|layer(ing)? over|over a (thick|heavy)/.test(t)) add('layer', 'thick_fleece');
   return out;

@@ -12,7 +12,10 @@ import * as t from './schema.js';
 
 export const SEED_TIME = '2026-12-01T09:00:00.000Z';
 /** Bump when the seed shape changes; older demo databases are reseeded on start. */
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
+
+/** Fictional request history for unanswered questions, shown labelled as sample history. */
+export const SAMPLE_REQUESTS: Record<string, number> = { 'Hood fits over a climbing helmet': 14, 'Alpine winter climbing': 6 };
 
 /** Wipe every table and restore the fictional Ridgeline seed (release v1). */
 export function seed(db: Db): void {
@@ -39,6 +42,6 @@ export function seed(db: Db): void {
       .values(SEED_SCENARIOS.map((s) => ({ scenario_id: s.id, chest_cm: s.shopper.chest_cm, preferred_fit: s.shopper.preferred_fit, persona: s.shopper.persona })))
       .run();
     db.insert(t.auditLog).values({ at: SEED_TIME, actor: 'seed', action: 'publish', target: null, release_version: 1, message: 'Seeded release v1 (3 published items)' }).run();
-    db.insert(t.demoState).values([{ key: 'shopper_context', value: {} }, { key: 'handoffs', value: [] }, { key: 'seed_version', value: SEED_VERSION }]).run();
+    db.insert(t.demoState).values([{ key: 'shopper_context', value: {} }, { key: 'handoffs', value: [] }, { key: 'journeys', value: {} }, { key: 'seed_version', value: SEED_VERSION }]).run();
   })();
 }

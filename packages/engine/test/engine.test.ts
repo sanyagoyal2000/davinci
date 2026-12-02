@@ -32,9 +32,10 @@ const pk = (id: string): PublishedKnowledge => {
   return { id: p.id, product_id: p.product_id, kind: p.kind, requirement_key: p.requirement_key, statement: p.statement, rule: p.rule, evidence: p.evidence };
 };
 const snap = (ids: string[], version = 1): KnowledgeSnapshot => ({ version, published_at: '2026-12-01T00:00:00Z', items: ids.map(pk) });
-const V1 = snap(SEED_RELEASE_V1);
-const V2 = snap([...SEED_RELEASE_V1, 'kp-cg-layer'], 2);
-const V3 = snap([...SEED_RELEASE_V1, 'kp-cg-layer', 'kp-cg-alpine'], 3);
+const BASE = SEED_RELEASE_V1.filter((id) => id !== 'kp-cg-layer');
+const V1 = snap(BASE);
+const V2 = snap([...BASE, 'kp-cg-layer'], 2);
+const V3 = snap([...BASE, 'kp-cg-layer', 'kp-cg-alpine'], 3);
 const R = (key: string, value?: string | number): Requirement => ({ key, label: key, ...(value !== undefined ? { value } : {}) });
 const sc = (id: string) => SEED_SCENARIOS.find((s) => s.id === id)!;
 const products = (ids: string[]) => ids.map((id) => SEED_PRODUCTS.find((p) => p.id === id)!);
@@ -45,7 +46,9 @@ describe('requirement table', () => {
     [CG, R('budget', 200), 'basic', {}, V1, 'met', 'within budget'],
     [CG, R('budget', 150), 'service', {}, V1, 'not_met', 'over budget'],
     [CG, R('rain_light'), 'basic', {}, V1, 'met', 'waterproof construction'],
-    [MP, R('rain_light'), 'basic', {}, V1, 'met', 'light-rain shell'],
+    [MP, R('rain_light'), 'basic', {}, V1, 'unknown', 'Not established in the basic record'],
+    [MP, R('rain_light'), 'enriched', {}, V1, 'met', 'Designed for light rain and showers'],
+    [{ ...MP, attributes_basic: { rain_use: 'light' } }, R('rain_light'), 'basic', {}, V1, 'met', 'light-rain shell'],
     [CG, R('packable'), 'basic', {}, V1, 'not_met', 'does not pack'],
     [MP, R('packable'), 'enriched', {}, V1, 'met', 'packs into its own pocket'],
     [CG, R('rain_sustained'), 'basic', {}, V1, 'unknown', 'Not established in the basic record'],
@@ -101,7 +104,7 @@ describe('requirement table', () => {
 
   it('never sets a size from review counts alone', () => {
     // Reviews are published but no ease rule exists → no size.
-    const k = snap(SEED_RELEASE_V1);
+    const k = snap(BASE);
     k.items.push({ ...pk('kp-cg-layer'), rule: { status: 'met' } });
     const r = evaluateRequirement(CG, R('layer', 'thick_fleece'), 'service', { chest_measurement_cm: 96 }, k);
     expect(r.size).toBeUndefined();
@@ -168,13 +171,35 @@ describe('scenarios end to end', () => {
     expect(run('s3', 'service', V3).head).toBe('Not suitable: an approved limitation conflicts with the requirement.');
   });
 
-  it('s2 city commute → Munro verified in every mode, Cairngorm excluded', () => {
-    for (const m of ['basic', 'enriched', 'service'] as Mode[]) {
+  it('s2 city commute → light-rain use is enrichment: basic cannot verify Munro', () => {
+    expect(run('s2', 'basic', V1).evals[0]).toMatchObject({ status: 'unverified' });
+    for (const m of ['enriched', 'service'] as Mode[]) {
       const { evals } = run('s2', m, V1);
       expect(evals[0]).toMatchObject({ status: 'verified_match' });
       expect(evals[0].product.id).toBe('RL-MNP');
       expect(evals[1].status).toBe('not_suitable');
     }
+  });
+
+  it('S1 sizes are computed from the chart and ease rule (seed: layering published)', () => {
+    const SEED = snap(SEED_RELEASE_V1);
+    expect(run('s1', 'service', SEED).evals[0].status).toBe('needs_clarification');
+    expect(run('s1', 'service', SEED, { chest_measurement_cm: 96, preferred_fit: 'regular' }).evals[0]).toMatchObject({ status: 'verified_match', size: 'L' });
+    expect(run('s1', 'service', SEED, { chest_measurement_cm: 100, preferred_fit: 'roomy' }).evals[0]).toMatchObject({ status: 'verified_match', size: 'XL' });
+    const big = run('s1', 'service', SEED, { chest_measurement_cm: 140, preferred_fit: 'regular' });
+    expect(big.evals[0].status).toBe('not_suitable');
+    expect(big.head).toBe('Not suitable: no available size provides 162 cm garment chest.');
+  });
+
+  it('S4 helmet: unknown at start, answered once the helmet guidance is published', () => {
+    const SEED = snap(SEED_RELEASE_V1);
+    const before = run('s4', 'service', SEED);
+    expect(before.evals[0]).toMatchObject({ status: 'unverified' });
+    expect(before.res.unknown_product_facts).toEqual(['Hood fits over a climbing helmet']);
+    const after = run('s4', 'service', snap([...SEED_RELEASE_V1, 'kp-cg-helmet']));
+    expect(after.evals[0]).toMatchObject({ status: 'verified_match' });
+    expect(after.evals[0].product.id).toBe('RL-CG3L');
+    expect(run('s4', 'basic', snap([...SEED_RELEASE_V1, 'kp-cg-helmet'])).evals[0].status).toBe('unverified');
   });
 
   it('basic mode only uses basic attributes', () => {
@@ -245,10 +270,10 @@ describe('copy helpers', () => {
   });
 
   it('trade-offs skip ties and handle a cheaper second product', () => {
-    const evals = evaluate({ products: [CG, MP], requirements: [R('rain_light'), R('packable')], mode: 'basic', context: {}, knowledge: V1 });
+    const evals = evaluate({ products: [CG, MP], requirements: [R('rain_light'), R('packable')], mode: 'enriched', context: {}, knowledge: V1 });
     // MP wins (both met); CG not suitable on packable.
     expect(evals[0].product.id).toBe('RL-MNP');
-    const res = buildDecisionResponse(evals, { brand: SEED_BRAND, knowledge: V1, mode: 'basic' });
+    const res = buildDecisionResponse(evals, { brand: SEED_BRAND, knowledge: V1, mode: 'enriched' });
     expect(res.trade_offs).toEqual(['packable: Munro Packable meets it; Cairngorm 3L Shell is not met.', 'Munro Packable costs £45 less than Cairngorm 3L Shell.']);
     const same = evaluate({ products: [CG, { ...CG, id: 'X' }], requirements: [R('rain_light')], mode: 'basic', context: {}, knowledge: V1 });
     expect(buildDecisionResponse(same, { brand: SEED_BRAND, knowledge: V1, mode: 'basic' }).trade_offs).toEqual([]);
@@ -263,6 +288,7 @@ describe('need parsing', () => {
     ['Light jacket for a rainy city commute that packs small, under £150', ['rain_light', 'packable', 'budget']],
     ['Shell for alpine winter climbing, under £300', ['alpine', 'budget']],
     ['I need rain protection for a 3-day Highland hike, under £200, worn over a thick fleece', ['rain_sustained', 'multiday', 'layer', 'budget']],
+    ['Waterproof shell for a day of scrambling that fits over my climbing helmet, under £200', ['rain_sustained', 'helmet_compatible', 'budget']],
     ['something nice', []],
   ])('%s', (text, keys) => {
     expect(requirementsFromNeed(text, outerwear).map((r) => r.key)).toEqual(keys);

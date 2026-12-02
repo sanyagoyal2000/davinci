@@ -7,9 +7,10 @@ import {
 
 const pk = (id: string) => { const p = SEED_PROPOSALS.find((x) => x.id === id)!; return { id: p.id, product_id: p.product_id, kind: p.kind, requirement_key: p.requirement_key, statement: p.statement, rule: p.rule, evidence: p.evidence }; };
 const snap = (ids: string[], version = 1): KnowledgeSnapshot => ({ version, published_at: 'x', items: ids.map(pk) });
-const V1 = snap(SEED_RELEASE_V1);
-const V2 = snap([...SEED_RELEASE_V1, 'kp-cg-layer'], 2);
-const V3 = snap([...SEED_RELEASE_V1, 'kp-cg-layer', 'kp-cg-alpine'], 3);
+const BASE = SEED_RELEASE_V1.filter((id) => id !== 'kp-cg-layer');
+const V1 = snap(BASE);
+const V2 = snap([...BASE, 'kp-cg-layer'], 2);
+const V3 = snap([...BASE, 'kp-cg-layer', 'kp-cg-alpine'], 3);
 const sc = (id: string) => SEED_SCENARIOS.find((s) => s.id === id)!;
 const run = (id: string, k: KnowledgeSnapshot, ctx: ShopperContext = {}, reqs?: Requirement[], mode: Mode = 'service') => {
   const s = sc(id);

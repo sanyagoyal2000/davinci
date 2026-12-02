@@ -6,15 +6,15 @@ import { PapLab } from '../views/PapLab';
 
 type Tab = 'agent' | 'pap' | 'log';
 const TABS: [Tab, string][] = [
-  ['agent', 'Agent test console'],
-  ['pap', 'PAP discovery'],
+  ['pap', 'PAP lab'],
   ['log', 'MCP call log'],
+  ['agent', 'Raw agent console'],
 ];
 
 /** Secondary surface for Ridgeline and DaVinci technical teams. Everything here is preserved functionality. */
 export function TechnicalDrawer({ open, onClose, scenarioId, setScenarioId }: { open: boolean; onClose: () => void; scenarioId: string; setScenarioId: (s: string) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState<Tab>('agent');
+  const [tab, setTab] = useState<Tab>('pap');
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -25,8 +25,8 @@ export function TechnicalDrawer({ open, onClose, scenarioId, setScenarioId }: { 
     <dialog ref={ref} className="drawer" aria-labelledby="drawer-h" onClose={onClose} onCancel={onClose}>
       <div className="drawer-head">
         <div>
-          <div className="eyebrow">TECHNICAL DETAILS · FOR RIDGELINE AND DAVINCI TEAMS</div>
-          <h2 id="drawer-h">How agents reach the decision service</h2>
+          <div className="eyebrow">SECONDARY · FOR RIDGELINE AND DAVINCI TECHNICAL TEAMS</div>
+          <h2 id="drawer-h">PAP lab and inspectors</h2>
         </div>
         <button className="dialog-close" aria-label="Close technical details" onClick={onClose}>×</button>
       </div>

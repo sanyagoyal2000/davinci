@@ -122,7 +122,7 @@ async function scriptedHost(
     return { reply: `${f.invalidChest} cm is outside the 70–140 cm range this fit check supports. Could you double-check the measurement?`, request: prev, suggestions: suggestions('ask') };
   }
   if (!hasUpdate(f)) {
-    return { reply: `I didn't catch a change there. ${HELP}`, request: prev, suggestions: suggestions(undefined) };
+    return { reply: HELP, request: prev, suggestions: suggestions(undefined) };
   }
 
   const next = applyFollowUp(prev.requirements, prev.shopper_context, f);

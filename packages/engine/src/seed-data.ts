@@ -20,7 +20,7 @@ export const SEED_PRODUCTS: Product[] = [
     price_gbp: 185,
     attributes_basic: { fabric: '3-layer', taped_seams: true, waterproof: true, packs_into_own_pocket: false, weight_g: 520, colour: '#2F6B50' },
     garment_measurements: { chest_cm: { S: 104, M: 112, L: 120, XL: 128 } },
-    open_questions: [{ question: 'Hood fits over a climbing helmet', relevant_to: ['alpine', 'helmet_compatible'] }],
+    open_questions: [{ question: 'Hood fits over a climbing helmet', relevant_to: ['alpine'] }],
   },
   {
     id: 'RL-MNP',
@@ -28,7 +28,7 @@ export const SEED_PRODUCTS: Product[] = [
     category_id: 'outerwear_rain_shells',
     name: 'Munro Packable',
     price_gbp: 140,
-    attributes_basic: { rain_use: 'light', packs_into_own_pocket: true, weight_g: 290, colour: '#41617F' },
+    attributes_basic: { packs_into_own_pocket: true, weight_g: 290, colour: '#41617F' },
     garment_measurements: null,
     open_questions: [],
   },
@@ -50,7 +50,7 @@ export const SEED_SOURCES: SeedSource[] = [
     product_id: 'RL-CG3L',
     type: 'spec',
     title: 'Product specification v2',
-    body: 'Cairngorm 3L Shell. 3-layer fabric with taped seams; waterproof construction. Garment chest by size: S 104 cm, M 112 cm, L 120 cm, XL 128 cm. No insulation; no cold-rating test. No helmet-compatible hood test; no snow skirt. Does not pack into its own pocket.',
+    body: 'Cairngorm 3L Shell. 3-layer fabric with taped seams; waterproof construction. Garment chest by size: S 104 cm, M 112 cm, L 120 cm, XL 128 cm. Hood volume adjuster; hood closes over a standard climbing helmet in fit testing. No insulation; no cold-rating test. No snow skirt. Does not pack into its own pocket.',
     count: 1,
     redacted: false,
   },
@@ -59,7 +59,7 @@ export const SEED_SOURCES: SeedSource[] = [
     product_id: 'RL-CG3L',
     type: 'support_record',
     title: 'Redacted support records',
-    body: '12 support contacts reviewed, customer details redacted. Recurring theme: tight over thick fleece. Several customers exchanged for the next size up.',
+    body: '12 support contacts reviewed, customer details redacted. Recurring theme: tight over thick fleece. Several customers exchanged for the next size up. Two scramblers confirmed the hood fits over a helmet once the adjuster is loosened.',
     count: 12,
     redacted: true,
   },
@@ -156,6 +156,35 @@ export const SEED_PROPOSALS: SeedProposal[] = [
     risk: 'normal',
   },
   {
+    id: 'kp-mp-light-use',
+    product_id: 'RL-MNP',
+    kind: 'guidance',
+    requirement_key: 'rain_light',
+    title: 'Use guidance · light rain',
+    statement: 'Designed for light rain and showers',
+    rule: { status: 'met' },
+    evidence: [{ source_id: 'src-mp-spec-v1', quote: 'Intended for light rain and showers only.' }],
+    status: 'approved',
+    created_by: 'human',
+    risk: 'normal',
+  },
+  {
+    id: 'kp-cg-helmet',
+    product_id: 'RL-CG3L',
+    kind: 'guidance',
+    requirement_key: 'helmet_compatible',
+    title: 'Fit guidance · hood over a climbing helmet',
+    statement: 'The hood closes over a standard climbing helmet when the volume adjuster is loosened',
+    rule: { status: 'met' },
+    evidence: [
+      { source_id: 'src-cg-spec-v2', quote: 'hood closes over a standard climbing helmet in fit testing' },
+      { source_id: 'src-cg-support', quote: 'Two scramblers confirmed the hood fits over a helmet once the adjuster is loosened.' },
+    ],
+    status: 'pending',
+    created_by: 'human',
+    risk: 'normal',
+  },
+  {
     id: 'kp-cg-layer',
     product_id: 'RL-CG3L',
     kind: 'guidance',
@@ -169,7 +198,7 @@ export const SEED_PROPOSALS: SeedProposal[] = [
       { source_id: 'src-cg-support', quote: 'tight over thick fleece' },
       { source_id: 'src-cg-reviews', quote: 'many sized up over fleece; varies' },
     ],
-    status: 'pending',
+    status: 'approved',
     created_by: 'human',
     risk: 'normal',
   },
@@ -183,7 +212,7 @@ export const SEED_PROPOSALS: SeedProposal[] = [
     rule: { status: 'not_met' },
     evidence: [
       { source_id: 'src-cg-brief', quote: 'Uninsulated; not tested for alpine winter.' },
-      { source_id: 'src-cg-spec-v2', quote: 'No helmet-compatible hood test; no snow skirt.' },
+      { source_id: 'src-cg-spec-v2', quote: 'No insulation; no cold-rating test. No snow skirt.' },
     ],
     status: 'pending',
     created_by: 'human',
@@ -205,7 +234,7 @@ export const SEED_PROPOSALS: SeedProposal[] = [
 ];
 
 /** Proposal ids published in release v1. */
-export const SEED_RELEASE_V1 = ['kp-cg-rain', 'kp-cg-multiday', 'kp-mp-light'];
+export const SEED_RELEASE_V1 = ['kp-cg-rain', 'kp-cg-multiday', 'kp-mp-light', 'kp-mp-light-use', 'kp-cg-layer'];
 
 export interface SeedScenario {
   id: string;
@@ -260,5 +289,19 @@ export const SEED_SCENARIOS: SeedScenario[] = [
     eligibility: 'negative',
     expected: { recommend: false },
     shopper: { chest_cm: 102, preferred_fit: 'roomy', persona: 'Winter climber heading to the Alps.' },
+  },
+  {
+    id: 's4',
+    label: 'Scrambling with a helmet',
+    need_text: 'Waterproof shell for a day of scrambling that fits over my climbing helmet, under £200',
+    requirements: [
+      { key: 'rain_sustained', label: 'Sustained rain' },
+      { key: 'helmet_compatible', label: 'Hood fits over a climbing helmet' },
+      { key: 'budget', value: 200, label: 'Under £200' },
+    ],
+    candidate_product_ids: ['RL-CG3L', 'RL-MNP'],
+    eligibility: 'positive',
+    expected: { after_helmet_publish: { product: 'RL-CG3L' } },
+    shopper: { chest_cm: 100, preferred_fit: 'regular', persona: 'Scrambles in the Lake District; wears a climbing helmet.' },
   },
 ];

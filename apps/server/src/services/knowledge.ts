@@ -230,3 +230,17 @@ export function recordHandoff(db: Db, h: Omit<Handoff, 'at'>): Handoff[] {
 export function listHandoffs(db: Db): Handoff[] {
   return (db.select().from(t.demoState).where(eq(t.demoState.key, 'handoffs')).get()?.value ?? []) as Handoff[];
 }
+
+/** Per-scenario request changes made in conversation (e.g. a new budget). Shared by the shopper and agent views. */
+export function getJourneyRequirements(db: Db, scenarioId: string) {
+  const all = (db.select().from(t.demoState).where(eq(t.demoState.key, 'journeys')).get()?.value ?? {}) as Record<string, { requirements: { key: string; value?: string | number; label: string }[] }>;
+  const scenario = getScenario(db, scenarioId);
+  if (!scenario) throw new HttpError(404, 'Unknown scenario');
+  return { scenario, requirements: all[scenarioId]?.requirements ?? scenario.requirements, changed: Boolean(all[scenarioId]) };
+}
+
+export function setJourneyRequirements(db: Db, scenarioId: string, requirements: { key: string; value?: string | number; label: string }[]) {
+  const all = (db.select().from(t.demoState).where(eq(t.demoState.key, 'journeys')).get()?.value ?? {}) as Record<string, unknown>;
+  all[scenarioId] = { requirements };
+  db.insert(t.demoState).values({ key: 'journeys', value: all }).onConflictDoUpdate({ target: t.demoState.key, set: { value: all } }).run();
+}

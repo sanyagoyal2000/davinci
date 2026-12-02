@@ -32,6 +32,8 @@ import {
   getSources,
   holdProposal,
   listAudit,
+  getJourneyRequirements,
+  setJourneyRequirements,
   recordHandoff,
   listProposals,
   listReleases,
@@ -48,6 +50,8 @@ import { listMcpLogs } from './mcp/log.js';
 import { ResearchClient } from './mcp/client.js';
 import { openSse } from './http/sse.js';
 import { buildImpact } from './services/impact.js';
+import { buildAgentView } from './services/agentView.js';
+import { SAMPLE_REQUESTS } from './db/seed.js';
 import { PAP_CONDITIONS, discoveryDocument, injectFault, runDiscoveryTest } from './pap/discovery.js';
 import { runAgent } from './agents/runner.js';
 import { hostTurn } from './agents/host.js';
@@ -258,12 +262,17 @@ export async function buildApp(config: Config, opts: { db?: Db; provider?: LlmPr
     }
     const pending = listProposals(db).filter((p) => !p.published && p.status !== 'held');
     const labelToKey: Record<string, string> = Object.fromEntries(getScenarios(db).flatMap((s) => s.requirements.map((r) => [r.label, r.key])));
+    // Seeded sample history (labelled as such in the UI) so unanswered questions have a realistic count at start.
+    for (const fact of Object.keys(SAMPLE_REQUESTS)) if (!counts.has(fact)) counts.set(fact, { count: 0, last_seen: '', channels: new Set<string>() });
+    const publishedKeys = new Set(listProposals(db).filter((p) => p.published).map((p) => `${p.requirement_key}`));
     return {
+      sample_note: 'Sample request counts are fictional seed history; session counts come from this demo.',
       questions: [...counts.entries()]
+        .filter(([fact]) => !publishedKeys.has(labelToKey[fact] ?? '__'))
         .map(([fact, c]) => {
           const key = labelToKey[fact];
           const prop = key && pending.find((p) => p.requirement_key === key);
-          return { fact, count: c.count, last_seen: c.last_seen, channels: [...c.channels], status: prop ? `proposal “${prop.title}” awaiting ${prop.status === 'approved' ? 'publish' : 'review'}` : 'needs product evidence' };
+          return { fact, requirement_key: key ?? null, count: c.count, sample_count: SAMPLE_REQUESTS[fact] ?? 0, last_seen: c.last_seen, channels: [...c.channels], status: prop ? `proposal “${prop.title}” awaiting ${prop.status === 'approved' ? 'publish' : 'review'}` : 'needs product evidence' };
         })
         .sort((a, b) => b.count - a.count),
       always: [{ fact: 'Stock and delivery at retailers', status: 'seller data not connected' }],
@@ -349,6 +358,25 @@ export async function buildApp(config: Config, opts: { db?: Db; provider?: LlmPr
       await client.close().catch(() => {});
     }
   });
+
+  // ---------- Journey state shared by the Shopper and Agent views ----------
+  const ReqList = z.array(z.object({ key: z.string().max(64), value: z.union([z.string().max(64), z.number()]).optional(), label: z.string().max(120) }).strict()).max(12);
+  app.get('/api/journey', async (req) => {
+    const id = parse(z.object({ scenario_id: z.string() }), req.query).scenario_id;
+    const j = getJourneyRequirements(db, id);
+    return { scenario_id: id, requirements: j.requirements, changed: j.changed, shopper_context: getShopperContext(db) };
+  });
+  app.put('/api/journey', async (req) => {
+    const body = parse(z.object({ scenario_id: z.string(), requirements: ReqList.optional(), shopper_context: ShopperContextInput.optional() }).strict(), req.body);
+    getJourneyRequirements(db, body.scenario_id); // 404 for unknown scenarios
+    if (body.requirements) setJourneyRequirements(db, body.scenario_id, body.requirements);
+    if (body.shopper_context) setShopperContext(db, body.shopper_context);
+    const j = getJourneyRequirements(db, body.scenario_id);
+    return { scenario_id: body.scenario_id, requirements: j.requirements, changed: j.changed, shopper_context: getShopperContext(db) };
+  });
+
+  // ---------- Agent view: real MCP calls, scripted orchestration ----------
+  app.get('/api/agent-view', async (req) => buildAgentView(db, mcpUrlFn(), parse(z.object({ scenario_id: z.string() }), req.query).scenario_id));
 
   // ---------- Demo purchase handoff (recorded; no order is placed) ----------
   app.post('/api/handoffs', async (req) => {
