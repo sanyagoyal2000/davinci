@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Cairngorm 3L Shell, forest green hooded rain shell">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F4EC"/><stop offset="1" stop-color="#ECE6D7"/></linearGradient>
+ <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1E4A37"/><stop offset=".35" stop-color="#2F6B50"/><stop offset=".55" stop-color="#4C8A6C"/><stop offset=".75" stop-color="#2F6B50"/><stop offset="1" stop-color="#1E4A37"/></linearGradient>
+ <linearGradient id="sleeveL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1E4A37"/><stop offset="1" stop-color="#2F6B50"/></linearGradient>
+ <linearGradient id="sleeveR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#1E4A37"/><stop offset="1" stop-color="#2F6B50"/></linearGradient>
+ <radialGradient id="shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="400" height="500" fill="url(#bg)"/>
+<ellipse cx="200" cy="480" rx="130" ry="14" fill="url(#shadow)"/>
+<!-- sleeves -->
+<path d="M118 118 L70 150 Q52 240 50 380 L58 400 L92 396 Q96 250 112 200 Z" fill="url(#sleeveL)"/>
+<path d="M282 118 L330 150 Q348 240 350 380 L342 400 L308 396 Q304 250 288 200 Z" fill="url(#sleeveR)"/>
+<path d="M50 378 L92 390 L92 400 L56 392 Z" fill="#D8E8DC" opacity=".85"/>
+<path d="M350 378 L308 390 L308 400 L344 392 Z" fill="#D8E8DC" opacity=".85"/>
+<!-- body -->
+<path d="M118 112 Q200 96 282 112 L292 160 Q300 350 296 460 Q200 474 104 460 Q100 350 108 160 Z" fill="url(#body)"/>
+<!-- hood -->
+<path d="M140 116 Q132 46 200 36 Q268 46 260 116 Q236 102 200 102 Q164 102 140 116 Z" fill="#2F6B50"/>
+<path d="M152 112 Q150 62 200 54 Q250 62 248 112 Q226 100 200 100 Q174 100 152 112 Z" fill="#1E4A37" opacity=".55"/>
+<path d="M140 116 Q132 46 200 36 Q268 46 260 116" fill="none" stroke="#D8E8DC" stroke-width="3" opacity=".6"/>
+<!-- collar & zip -->
+<path d="M176 104 L200 140 L224 104" fill="none" stroke="#1E4A37" stroke-width="3"/>
+<line x1="200" y1="104" x2="200" y2="466" stroke="#1d1d1d" stroke-width="4" opacity=".55"/>
+<line x1="200" y1="104" x2="200" y2="466" stroke="#4C8A6C" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>
+<rect x="195" y="150" width="10" height="20" rx="3" fill="#2a2a2a"/>
+<!-- chest pocket zips -->
+<path d="M150 190 L176 178" stroke="#1d1d1d" stroke-width="3" opacity=".5" stroke-linecap="round"/>
+<path d="M250 190 L224 178" stroke="#1d1d1d" stroke-width="3" opacity=".5" stroke-linecap="round"/>
+<!-- hand pockets -->
+<path d="M128 320 L168 350" stroke="#1d1d1d" stroke-width="3" opacity=".45" stroke-linecap="round"/>
+<path d="M272 320 L232 350" stroke="#1d1d1d" stroke-width="3" opacity=".45" stroke-linecap="round"/>
+<!-- seams -->
+<path d="M118 112 Q122 150 112 200" fill="none" stroke="#1E4A37" stroke-width="2" opacity=".6"/>
+<path d="M282 112 Q278 150 288 200" fill="none" stroke="#1E4A37" stroke-width="2" opacity=".6"/>
+<path d="M108 230 Q200 246 292 230" fill="none" stroke="#1E4A37" stroke-width="1.6" opacity=".35"/>
+<!-- hem -->
+<path d="M104 460 Q200 474 296 460" fill="none" stroke="#D8E8DC" stroke-width="4" opacity=".7"/>
+<!-- logo mark -->
+<path d="M232 226 l8 -10 l6 6 l8 -12 l10 16 z" fill="#D8E8DC" opacity=".9"/>
+</svg>

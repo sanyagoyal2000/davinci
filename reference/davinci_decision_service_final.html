@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DaVinci Decision Service — Interactive prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --dv-900:#2A1065; --dv-800:#3B1A8F; --dv-700:#4C22B5; --dv-600:#5B2BD6; --dv-100:#EFEAFD; --dv-50:#F7F4FE;
+  --rl-900:#173A2C; --rl-700:#24543F; --rl-600:#2F6B50; --rl-100:#E4EFE8; --rl-sand:#F4F0E6;
+  --ink:#16131F; --ink-2:#4A4657; --ink-3:#7A7688; --line:#E6E3EE; --line-2:#D6D2E2; --bg:#F8F7FB; --card:#FFFFFF;
+  --ok:#137A45; --ok-bg:#E8F6EE; --clar:#1D5BD8; --clar-bg:#EAF1FE; --unk:#9A5B00; --unk-bg:#FFF4E0; --no:#B4251B; --no-bg:#FDEDEB;
+  --r:12px; --r-sm:8px;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5}
+button,input,select{font:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--dv-800);color:#fff;display:flex;align-items:center;gap:20px;padding:0 28px;height:60px}
+.logo{font-weight:600;font-size:17px;letter-spacing:-0.01em}
+.logo span{font-weight:400;opacity:.75;margin-left:10px;padding-left:12px;border-left:1px solid rgba(255,255,255,.3)}
+.tabs{display:flex;gap:4px;margin-left:12px;background:rgba(255,255,255,.08);padding:4px;border-radius:10px}
+.tab{background:transparent;border:0;color:rgba(255,255,255,.8);padding:7px 16px;border-radius:7px;cursor:pointer;font-weight:500}
+.tab.on{background:#fff;color:var(--dv-800)}
+.sim{margin-left:auto;font-size:12px;border:1px solid rgba(255,255,255,.35);padding:5px 12px;border-radius:999px;color:#fff}
+main{max-width:1280px;margin:0 auto;padding:28px}
+.view{display:none}.view.on{display:block}
+.hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+h1{font-size:26px;font-weight:600;letter-spacing:-0.02em;margin:0}
+.sub{color:var(--ink-3);margin-top:4px}
+h2{font-size:15px;font-weight:600;margin:0 0 12px}
+h3{font-size:13px;font-weight:600;margin:0 0 8px;color:var(--ink-2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;margin-bottom:12px}
+.bar .k{font-weight:600;font-size:13px;width:120px;color:var(--ink-2)}
+.seg{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:7px;cursor:pointer;color:var(--ink-2);font-weight:500}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
+.grid-a{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.grid-h{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.grid-p{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.stack>*+*{margin-top:16px}
+.btn{border:1px solid var(--line-2);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:var(--r-sm);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink-3)}
+.btn.pri{background:var(--dv-700);border-color:var(--dv-700);color:#fff}
+.btn.pri:hover{background:var(--dv-800)}
+.btn.brand{background:var(--rl-700);border-color:var(--rl-700);color:#fff}
+.btn.ghost{border-color:transparent;color:var(--dv-700)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink-2)}
+.tool{font-family:var(--mono);font-size:12px;background:var(--dv-50);color:var(--dv-700);border:1px solid var(--dv-100);padding:3px 8px;border-radius:6px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)} .b-clar{background:var(--clar-bg);color:var(--clar)} .b-unk{background:var(--unk-bg);color:var(--unk)} .b-no{background:var(--no-bg);color:var(--no)} .b-n{background:var(--bg);color:var(--ink-3);border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.steps{position:relative}
+.step{display:grid;grid-template-columns:32px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;background:var(--dv-100);color:var(--dv-700)}
+.step.off .num{background:var(--bg);color:var(--ink-3);border:1px solid var(--line)}
+.step.off .st-t{color:var(--ink-3)}
+.st-t{font-weight:600}
+.muted{color:var(--ink-3)}
+.small{font-size:12px}
+.reply{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--dv-50);display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.field label{display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px;font-weight:500}
+.field input,.field select{height:36px;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:0 10px;background:#fff;min-width:120px}
+.err{color:var(--no);font-size:12px;min-height:16px;margin-top:4px;width:100%}
+.result{margin-top:4px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.result .rh{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:10px;padding:9px 14px;border-top:1px solid var(--line);align-items:center}
+.rrow .why{font-size:12px;color:var(--ink-3)}
+.json{font-family:var(--mono);font-size:12.5px;line-height:1.6;background:#1B1530;color:#E9E6F5;border-radius:10px;padding:16px;margin:0;white-space:pre-wrap;overflow:auto}
+.json .jk{color:#B9A6FF}.json .js{color:#9FE3C0}.json .jn{color:#FFC98A}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mode{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}
+.mode.cur{border-color:var(--dv-600);box-shadow:0 0 0 1px var(--dv-600)}
+.mode .mt{font-size:12px;color:var(--ink-3);margin-bottom:6px}
+details.pap{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px}
+details.pap summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+.foot{margin-top:14px;font-size:12px;color:var(--ink-3)}
+/* human view */
+.host{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.host-top{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);color:var(--ink-2);font-weight:500}
+.chat{padding:18px;background:#FCFCFD}
+.bub-u{margin-left:auto;max-width:75%;background:#F0EFF4;border-radius:16px 16px 4px 16px;padding:10px 14px;width:fit-content}
+.bub-a{display:flex;gap:10px;align-items:flex-start;margin:14px 0}
+.av{width:28px;height:28px;border-radius:8px;background:#ECEAF2;display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:13px;flex:none}
+.bs{border:1px solid #DCD6C7;border-radius:14px;overflow:hidden;background:#fff;margin-left:38px}
+.bs-hero{position:relative;height:96px;background:var(--rl-sand)}
+.bs-hero svg{position:absolute;inset:0;width:100%;height:100%}
+.wm{position:absolute;left:20px;top:18px;letter-spacing:.32em;font-weight:600;color:var(--rl-900);font-size:14px}
+.pw{position:absolute;right:16px;top:16px;font-size:11px;color:var(--rl-700);background:rgba(255,255,255,.8);padding:3px 8px;border-radius:999px}
+.prods{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+.prod{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:72px 1fr;gap:12px}
+.prod.sel{border-color:var(--rl-600);box-shadow:0 0 0 1px var(--rl-600)}
+.prod .pi{width:72px;height:84px;border-radius:10px;background:var(--rl-sand);display:flex;align-items:center;justify-content:center}
+.pn{font-weight:600}.pp{font-weight:600;margin:2px 0 6px}
+.prod ul{margin:6px 0 0;padding-left:16px;color:var(--ink-2);font-size:12.5px}
+.fit{margin:0 14px 14px;background:var(--rl-100);border-radius:12px;padding:14px}
+.fit h4{margin:0 0 2px;font-size:14px}
+.fitrow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
+.fitout{margin-top:10px;border-radius:10px;padding:10px 12px;font-size:13px}
+.acc{margin:0 14px 10px;border:1px solid var(--line);border-radius:10px}
+.acc summary{padding:10px 14px;cursor:pointer;font-weight:500}
+.acc div{padding:0 14px 12px;color:var(--ink-2);font-size:13px}
+.buy{margin:0 14px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.composer{margin:16px 18px 18px;border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--ink-3)}
+.know .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.know .row:last-child{border:0}
+.callout{border-radius:12px;padding:14px;background:var(--unk-bg);color:#6B4100;font-size:13px}
+.callout.ok{background:var(--ok-bg);color:#0E5A33}
+/* portal */
+.q{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;margin-bottom:8px;background:#fff}
+.q.sel{border-color:var(--dv-600);box-shadow:0 0 0 1px var(--dv-600)}
+.q .qt{font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.src{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.src:last-child{border:0}
+.src .ic{width:28px;height:28px;border-radius:8px;background:var(--dv-50);color:var(--dv-700);display:flex;align-items:center;justify-content:center;flex:none;font-size:12px;font-weight:600}
+.prop{background:var(--dv-50);border:1px solid var(--dv-100);border-radius:10px;padding:12px;margin-top:10px}
+.prop p{margin:6px 0 10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+.pv{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+.pv+.pv{margin-top:8px}
+.arrow{text-align:center;color:var(--ink-3);margin:6px 0}
+.conn{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.conn:last-child{border:0}
+table.ev{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+table.ev th:first-child,table.ev td:first-child{width:36%}
+table.ev th{font-size:12px;color:var(--ink-3);font-weight:500;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+table.ev td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.num-big{font-size:18px;font-weight:600}
+.uq{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.uq:last-child{border:0}
+@media (max-width:1000px){.grid-a,.grid-h,.grid-p{grid-template-columns:1fr}.prods{grid-template-columns:1fr}}
+
+:root{--r:16px;--bg:#F6F5FA}body{font-size:15px}.top{height:auto;min-height:72px;flex-wrap:wrap;padding:14px 28px;gap:14px;background:#32136F}.logo{font-size:18px}.logo span{font-size:14px}.tabs{margin-left:auto}.tab{padding:9px 13px;font-size:14px}.sim{margin-left:0;font-size:11px}.workspace-strip{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 22px;font-size:13px}.workspace-strip>div{display:flex;gap:10px;align-items:center}.workspace-strip #versionLabel{color:var(--ink-3);margin-right:6px}.card{box-shadow:0 3px 16px #26154304;padding:22px}.hdr{margin-bottom:24px}h1{font-size:30px;letter-spacing:-.035em;line-height:1.2}.sub{max-width:850px;line-height:1.65;margin-top:8px}h2{font-size:16px}.bar{padding:14px 18px}.small,.muted.small{font-size:13px}.json{font-size:12px;max-height:650px}.step{padding:20px 0}.num{width:30px;height:30px}.badge{font-size:12px;white-space:normal}.prod{grid-template-columns:84px 1fr}.prod .pi{width:84px;height:105px}.prod .pi svg{width:72px;height:88px}.prods{padding:18px;gap:14px}.bs-hero{height:120px}.bs{margin-left:0}.wm{top:20px}.fit{padding:18px}.chat{padding:22px}.bub-u{max-width:90%}.scope-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pap-hero{background:var(--dv-50);border:1px solid var(--dv-100);border-radius:18px;padding:24px;margin-bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:24px}.pap-hero p{color:var(--ink-2);margin-bottom:0}.identity-line{display:flex;align-items:center;gap:10px}.identity-line span{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;flex:1;font-weight:600}.identity-line small{font-size:12px;font-weight:400;color:var(--ink-3)}.eyebrow{font-size:11px;letter-spacing:.12em;color:var(--dv-700);font-weight:600;margin-bottom:9px}.endpoint{padding:10px 12px;margin:12px 0;font:12px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.trace-item{border-left:2px solid var(--line);padding:0 0 20px 18px;position:relative}.trace-item:before{content:'';position:absolute;width:8px;height:8px;border-radius:100%;background:var(--dv-600);left:-5px;top:8px}.trace-item:last-child{padding-bottom:0}.trace-item.fail:before{background:var(--no)}.trace-item button{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink);width:100%}.trace-item b{display:block;font-size:14px}.trace-item small{color:var(--ink-3)}.trace-item .timing{float:right;font-family:var(--mono);font-size:11px;color:var(--ink-3)}select{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:white}.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:30;background:#21153D;color:white;padding:12px 22px;border-radius:12px;box-shadow:0 8px 30px #0002;transition:.2s;max-width:90vw}.toast.show{opacity:1;transform:translate(-50%,0)}dialog{border:1px solid var(--line);border-radius:20px;padding:30px;max-width:520px;box-shadow:0 20px 80px #0003}dialog::backdrop{background:#17112266;backdrop-filter:blur(3px)}.dialog-close{float:right;border:0;background:none;font-size:26px;cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #9474F1;outline-offset:3px}.pill-label{padding:6px 12px;background:var(--rl-100);color:var(--rl-900);border-radius:20px;font-size:12px}.approval-note{background:var(--dv-50);border:1px solid var(--dv-100);padding:12px;border-radius:10px;margin-top:12px}.hero-label{position:absolute;right:16px;bottom:15px;font-size:11px;color:white}.foot{line-height:1.6}.conn{gap:10px}.trace-empty{padding:24px 0;color:var(--ink-3)}@media(max-width:1180px){.top .logo span{display:none}.tabs{margin-left:0}.sim{margin-left:auto}.grid-p{grid-template-columns:1fr 1fr}.grid-p>div:last-child{grid-column:1/-1}.prods{grid-template-columns:1fr}}@media(max-width:760px){main{padding:18px}.top{padding:14px 18px}.tabs{width:100%;overflow:auto;order:3}.tab{white-space:nowrap;flex:1}.workspace-strip{align-items:flex-start;flex-direction:column}.workspace-strip>div{flex-wrap:wrap}.grid-p,.pap-hero,.scope-grid{grid-template-columns:1fr}.grid-p>div:last-child{grid-column:auto}.bar .k{width:auto}.bar .seg{flex-wrap:wrap}.identity-line{flex-wrap:wrap}.hdr{align-items:flex-start;flex-direction:column}h1{font-size:25px}.prods{grid-template-columns:1fr}.bs{margin-left:0}.sim{font-size:10px}.logo{font-size:16px}.grid-h{display:block}.grid-h>.stack{margin-top:18px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">DaVinci Commerce<span>Decision service</span></div>
+  <nav class="tabs">
+    <button class="tab on" data-v="agent">Agent test console</button>
+    <button class="tab" data-v="human">Shopper in AI assistant</button>
+    <button class="tab" data-v="portal">Brand portal</button><button class="tab" data-v="paplab">PAP lab</button>
+  </nav>
+  <div class="sim">Sample data · local demo</div>
+</header>
+
+<main><div class="workspace-strip"><span><b>Ridgeline Outdoor</b> <span class="muted">/ Pilot workspace</span></span><div><span id="versionLabel"></span><button class="btn small" onclick="resetDemo()">Reset demo</button><button class="btn pri small" onclick="publishKnowledge()">Publish approved changes</button></div></div>
+<!-- AGENT -->
+<section class="view on" id="v-agent">
+  <div class="hdr"><div><h1>From a shopping need to a supported decision</h1><div class="sub">DaVinci portal · used by the Ridgeline and DaVinci teams to replay and inspect what agents ask the service. Agents themselves never see a screen.</div></div></div>
+  <div class="bar"><span class="k">Scenario</span><div class="seg" id="scSeg"></div><span class="muted small" id="scNeed"></span></div>
+  <div class="bar"><span class="k">Evaluation mode</span><div class="seg" id="mdSeg"></div><span class="muted small" id="mdNote"></span></div>
+  <div class="grid-a">
+    <div class="card"><div class="steps" id="steps"></div></div>
+    <div class="stack">
+      <div class="card"><h2 id="jsonTitle">Decision response</h2><pre class="json" id="json"></pre></div>
+      <div class="card"><h2>What changed between modes</h2><div class="muted small">Same scenario, same approvals. Computed by the local evaluator.</div><div class="modes" id="modes"></div></div>
+    </div>
+  </div>
+  <details class="pap" style="display:none"><summary>PAP discovery test <span class="badge b-n">Optional · public research only</span></summary>
+    <div class="grid-a" style="margin-top:14px">
+      <div class="small" style="color:var(--ink-2)">
+        <p style="margin-top:0">A sample discovery file on Ridgeline's own domain declares the DaVinci-operated service. A test agent reads it and calls public research tools only. No sign-in, no account access.</p>
+        <p>This does not show that Meta Muse or any other agent discovers Ridgeline. Field names are illustrative; check them against the Personal Agent Protocol 1.0 spec before building.</p>
+      </div>
+      <pre class="json" id="pap"></pre>
+    </div>
+  </details>
+  <div class="foot">Illustrative local evaluation on a fictional catalog. Makes no claim about external recommendations or how a real host selects tools.</div>
+</section>
+
+<!-- HUMAN -->
+<section class="view" id="v-human">
+  <div class="hdr"><div><h1>Clarify. Compare. Choose.</h1><div class="sub">What the shopper sees inside the AI assistant (e.g. ChatGPT). The shopper talks to the assistant; DaVinci is invisible and powers the Ridgeline app behind it. The host must make the app available and invoke it.</div></div>
+    <div class="seg" id="fbSeg"><button data-f="card" class="on">Interactive card</button><button data-f="text">Text fallback</button></div></div>
+  <div class="grid-h">
+    <div class="host">
+      <div class="host-top"><span>AI assistant (host)</span><span class="muted small">Ridgeline app · connected</span></div>
+      <div class="chat" id="chat"></div>
+      <div class="composer">Ask anything</div>
+    </div>
+    <div class="stack">
+      <div class="card know"><h2>Behind the scenes · not shown to the shopper</h2><h3>What the service knows</h3><div class="muted small" style="margin-bottom:6px">Cairngorm 3L Shell · against this shopper's requirements</div><div id="know"></div></div>
+      <div id="gap"></div>
+    </div>
+  </div>
+  <div class="foot">Concept preview. Products, retailers and evidence are fictional. Purchase buttons are demo actions.</div>
+</section>
+
+<!-- PORTAL -->
+<section class="view" id="v-portal">
+  <div class="hdr"><div><h1>Approve knowledge. Improve the next answer.</h1><div class="sub">DaVinci portal · used by Ridgeline merchandisers, e-commerce and support leads, and DaVinci customer success</div></div>
+    <div style="display:flex;gap:8px"><div class="field"><select><option>Ridgeline Outdoor (fictional)</option></select></div><div class="field"><select><option>Outerwear · rain shells</option></select></div></div></div>
+  <div class="grid-p">
+    <div class="card"><h2>Evidence review</h2><div id="queue"></div><div id="detail"></div></div>
+    <div class="stack">
+      <div class="card"><h2>Shared answer preview</h2><div id="preview"></div><div class="muted small" style="margin-top:10px">Publish approved changes to update the local human card and agent response.</div></div>
+      <div class="card"><h2>Unanswered questions</h2><div id="uq"></div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h2>Publication and connections</h2><div id="conn"></div></div>
+      <div class="card"><h2>Local evaluation</h2><div class="muted small" style="margin-bottom:8px">Fictional catalog · 2 positive scenarios, 1 negative · all modes use the same supplied shopper context; no forced lift</div><table class="ev" id="ev"></table>
+        <div class="callout" style="margin-top:12px;background:var(--bg);color:var(--ink-2)">Local rule checks are computed. External recommendation lift and autonomous host tool selection are not measured.</div></div>
+    </div>
+  </div>
+  <div class="foot">Local rule checks only. External recommendation and tool-selection metrics require live testing.</div>
+</section>
+<section class="view" id="v-paplab">
+<div class="hdr"><div><div class="eyebrow">PERSONAL AGENT PROTOCOL / DISCOVERY LAB</div><h1>A brand identity. A discoverable service.</h1><div class="sub">Inspect how a compatible test client reaches DaVinci through the brand’s domain.</div></div><span class="badge b-n">Discovery subset · public research</span></div>
+<div class="pap-hero"><div><h2>Ridgeline stays the company. DaVinci operates the capability.</h2><p>The test client reads a local fixture representing the brand’s discovery document, validates selected fields, lists MCP tools and evaluates the current shopping scenario.</p></div><div class="identity-line"><span>Personal agent<br><small>Local test client</small></span><span>Ridgeline domain<br><small>Brand identity</small></span><span>DaVinci service<br><small>Product research</small></span></div></div>
+<div class="bar"><span class="k">Test condition</span><select id="papCase" onchange="setPapCase(this.value)"><option value="valid">Valid discovery document</option><option value="domain">Organization domain mismatch</option><option value="version">Incompatible protocol version</option><option value="endpoint">Insecure MCP endpoint</option><option value="missing">No supported API advertised</option></select><button class="btn pri" id="papRun" onclick="runPap()">Run discovery test</button><button class="btn" onclick="papAccessTest()">Test blocked account action</button></div>
+<div class="grid-a"><div class="stack"><div class="card"><h2>Request trace <span id="papStatus" class="badge b-n">Ready</span></h2><div id="papTrace" class="trace"></div></div><div class="card"><h2>Scope of this experiment</h2><div class="scope-grid"><div class="callout ok"><b>Available</b><br>Product search, evaluation, comparison and purchase links.</div><div class="callout"><b>Not implemented</b><br>Signed PAP sessions, OAuth, customer accounts, payments or real external discovery.</div></div><p class="small muted">All HTTP envelopes use an in-browser fixture transport; no request is sent to the example domains. This is not a PAP conformance implementation or a Muse integration.</p><a href="https://personalagentprotocol.org/docs/1.0/spec" target="_blank" rel="noreferrer">PAP 1.0 specification</a></div></div><div class="stack"><div class="card"><h2>Brand discovery document</h2><div class="endpoint">https://ridgeline.example/.well-known/poppy.json</div><pre class="json" id="papDocument"></pre><button class="btn" onclick="downloadManifest()">Download sample document</button></div><div class="card"><h2>Selected exchange</h2><pre class="json" id="papExchange"></pre></div></div></div></section>
+</main><div class="toast" id="toast" role="status" aria-live="polite"></div><dialog id="handoff"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div id="handoffBody"></div><form method="dialog"><button class="btn pri">Return to the conversation</button></form></dialog>
+
+<script>
+const P={
+  CG:{id:'RL-CG3L',name:'Cairngorm 3L Shell',price:185,col:'#2F6B50',sizes:[['S',104],['M',112],['L',120],['XL',128]],bul:['3-layer rain shell · uninsulated','520 g · helmet hood fit unknown']},
+  MP:{id:'RL-MNP',name:'Munro Packable',price:140,col:'#41617F',bul:['Light-rain shell · 290 g','Packs into its own pocket']}
+};
+const SC={
+  s1:{label:'Wet-weather hike',need:'Waterproof jacket for 3 days of Highland hiking, over a thick fleece, under £200',reqs:[['rain_sustained','Sustained rain'],['multiday','Multi-day hiking'],['layer','Fits over a thick fleece'],['budget','Under £200',200]],cands:['CG','MP'],pos:true},
+  s2:{label:'City commute',need:'Light jacket for a rainy city commute that packs small, under £150',reqs:[['rain_light','Light rain'],['packable','Packs small'],['budget','Under £150',150]],cands:['MP','CG'],pos:true},
+  s3:{label:'Alpine climbing',need:'Shell for alpine winter climbing, under £300',reqs:[['alpine','Alpine winter climbing'],['budget','Under £300',300]],cands:['CG'],pos:false}
+};
+const MODES=[['basic','Basic data'],['enriched','Enriched data'],['service','Enriched + service']];
+const S={view:'agent',sc:'s1',mode:'service',chest:null,fit:'regular',fallback:false,sel:'layer',
+  appr:{layer:'pending',alpine:'pending',winter:'held'}};
+const EASE={regular:22,roomy:28};
+
+function req(pid,r,mode,ctx){
+ const [k,label,max]=r,p=P[pid],a=ctx.appr;
+ if(k==='budget')return p.price<=max?['ok','£'+p.price]:['no','£'+p.price+' is over budget'];
+ const facts={CG:{rain_light:['ok','Product spec: waterproof construction'],packable:['no','Product spec: does not pack into its own pocket']},MP:{rain_light:['ok','Product spec: light-rain shell'],packable:['ok','Product spec: packs into its own pocket']}};
+ if(facts[pid]?.[k])return facts[pid][k];
+ if(mode==='basic')return ['unk','Not established in the basic record'];
+ if(k==='alpine')return a.alpine==='approved'?['no','Published limitation: not designed for alpine winter climbing']:['unk','Alpine suitability has not been verified'];
+ if(k==='layer'){
+  if(pid!=='CG'||a.layer!=='approved')return ['unk','No published garment guidance'];
+  if(ctx.chest==null)return ['clar','Chest measurement needed to apply the approved sample fit rule'];
+  const need=ctx.chest+EASE[ctx.fit],s=p.sizes.find(x=>x[1]>=need);
+  return s?['ok','Size '+s[0]+': garment chest '+s[1]+' cm ≥ '+need+' cm required by the sample rule',s[0]]:['no','No available size provides '+need+' cm garment chest'];
+ }
+ const enriched={CG:{rain_sustained:['ok','Approved sample product-team use guidance: prolonged wet-weather hiking'],multiday:['ok','Approved sample product-team use guidance: multi-day hiking']},MP:{rain_sustained:['no','Approved sample limitation: light rain only'],multiday:['unk','No published multi-day guidance']}};
+ return enriched[pid]?.[k]||['unk','No published evidence'];
+}
+function verdict(pid,sc,mode,ctx){
+  const rows=SC[sc].reqs.map(r=>[r[1],...req(pid,r,mode,ctx)]);
+  const st=rows.some(x=>x[1]==='no')?'no':rows.some(x=>x[1]==='unk')?'unk':rows.some(x=>x[1]==='clar')?'clar':'ok';
+  const size=(rows.find(x=>x[3])||[])[3];
+  return {pid,rows,st,size};
+}
+const RANK={ok:0,clar:1,unk:2,no:3};
+function best(sc,mode,ctx){const vs=SC[sc].cands.map(p=>verdict(p,sc,mode,ctx));vs.sort((a,b)=>RANK[a.st]-RANK[b.st]);return {top:vs[0],all:vs}}
+const LBL={ok:['Verified match','b-ok'],clar:['Needs clarification','b-clar'],unk:['Unverified','b-unk'],no:['Not suitable','b-no']};
+const RL={ok:['Met','b-ok'],clar:['Needs shopper input','b-clar'],unk:['Unknown','b-unk'],no:['Not met','b-no']};
+function badge(t,c){return `<span class="badge ${c}"><span class="dot"></span>${t}</span>`}
+function headline(sc,v){
+  if(v.st==='ok') return P[v.pid].name+(v.size?' · size '+v.size:'')+' meets every requirement.';
+  if(v.st==='clar') return P[v.pid].name+' meets the verified requirements. One shopper detail is needed.';
+  if(v.st==='unk') return SC[sc].pos?P[v.pid].name+' may fit, but suitability cannot yet be verified.':'No verified suitable Ridgeline product. Relevant suitability remains unknown.';
+  return SC[sc].pos?'Not suitable: '+v.rows.find(r=>r[1]==='no')[2].toLowerCase()+'.':'Not suitable: an approved limitation conflicts with the requirement.';
+}
+function nextStep(v,mode){
+  if(mode!=='service') return v.st==='ok'?'All stated requirements are supported by available data':'The host can ask its shopper; this mode does not call the brand service';
+  return {ok:'Present the recommendation and purchase routes',clar:'Ask the shopper for their chest measurement',unk:'Tell the shopper suitability cannot be verified; offer alternatives',no:'Exclude with the stated reason; offer alternatives'}[v.st];
+}
+function hl(o){return JSON.stringify(o,null,2).replace(/("(?:[^"\\]|\\.)*")(\s*:)?|\b(\d+)\b/g,(m,s,c,n)=>s?(c?`<span class="jk">${s}</span>${c}`:`<span class="js">${s}</span>`):`<span class="jn">${n}</span>`)}
+
+function renderAgent(){
+  const ctx={appr:S.published,chest:S.chest,fit:S.fit},sc=SC[S.sc];
+  document.getElementById('scSeg').innerHTML=Object.entries(SC).map(([k,v])=>`<button class="${k===S.sc?'on':''}" data-sc="${k}">${v.label}${v.pos?'':' (negative)'}</button>`).join('');
+  document.getElementById('mdSeg').innerHTML=MODES.map(([k,l])=>`<button class="${k===S.mode?'on':''}" data-md="${k}">${l}</button>`).join('');
+  document.getElementById('scNeed').textContent='“'+sc.need+'”';
+  document.getElementById('mdNote').textContent={basic:'Agent reads the starting product feed only',enriched:'Published knowledge; no brand tool called in this mode',service:'Agent can call the brand decision service'}[S.mode];
+  const {top}=best(S.sc,S.mode,ctx),svc=S.mode==='service';
+  const reqChips=sc.reqs.map(r=>`<span class="chip">${r[1]}</span>`).join(' ');
+  const needsChest=svc&&S.sc==='s1'&&S.published.layer==='approved';
+  let step3;
+  if(!svc) step3=`<div class="muted small">No brand tool in this mode. The host may still ask its shopper for more information.</div>`;
+  else if(!needsChest) step3=`<div class="muted small">${S.sc==='s1'?'Product evidence is not published yet. Review and publish guidance in the brand portal.':'No shopper detail needed for this scenario.'}</div>`;
+  else step3=`<div class="small" style="color:var(--ink-2)">Layering is known from the request. ${S.chest==null?'Chest measurement is missing.':'Chest measurement received: '+S.chest+' cm.'}</div>
+    <div class="reply"><div class="field"><label>Chest measurement (cm)</label><input id="aChest" type="number" placeholder="96" value="${S.chest??''}"></div>
+    <div class="field"><label>Preferred fit</label><select id="aFit"><option value="regular" ${S.fit==='regular'?'selected':''}>Regular</option><option value="roomy" ${S.fit==='roomy'?'selected':''}>Roomy</option></select></div>
+    <button class="btn pri" id="aSend">Send shopper reply</button>${S.chest!=null?'<button class="btn ghost" id="aClr">Clear</button>':''}<div class="err" id="aErr"></div></div>`;
+  const rows=top.rows.map(r=>`<div class="rrow"><div>${r[0]}<div class="why">${r[2]}</div></div>${badge(...RL[r[1]])}</div>`).join('');
+  document.getElementById('steps').innerHTML=`
+   <div class="step ${svc?'':'off'}"><div class="num">1</div><div><div class="st-t">Service available</div><div class="muted small">${svc?'Connected test client · simulated':'No service connected · agent reads product data only'}</div></div></div>
+   <div class="step"><div class="num">2</div><div><div class="st-t">Find candidates</div><div style="margin:6px 0 8px">${svc?'<span class="tool">find_products_for_need</span>':'<span class="chip">feed search</span>'}</div>${reqChips}</div></div>
+   <div class="step ${svc?'':'off'}"><div class="num">3</div><div><div class="st-t">Resolve a missing detail</div><div style="margin-top:4px">${svc?'<span class="tool">evaluate_product_requirements</span>':''}</div><div style="margin-top:6px">${step3}</div></div></div>
+   <div class="step"><div class="num">4</div><div><div class="st-t" style="margin-bottom:8px">Result</div>
+     <div class="result"><div class="rh" style="background:var(--bg)"><div><div style="font-weight:600">${P[top.pid].name} · £${P[top.pid].price}</div><div class="small" style="color:var(--ink-2)">${headline(S.sc,top)}</div></div>${badge(...LBL[top.st])}</div>${rows}
+     <div class="rrow" style="background:var(--dv-50)"><div><span style="font-weight:600">Agent next step:</span> ${nextStep(top,S.mode)}</div><span></span></div></div></div></div>`;
+  let j;
+  if(svc){
+    const met=top.rows.filter(r=>r[1]==='ok').map(r=>r[0]),nm=top.rows.filter(r=>r[1]==='no').map(r=>r[0]);
+    j={catalog_scope:'Ridgeline Outdoor (fictional) · brand catalog only',candidates:[{id:P[top.pid].id+(top.size?'-'+top.size:''),name:P[top.pid].name,status:LBL[top.st][0].toLowerCase()}],
+      requirements_met:met,requirements_not_met:nm,missing_user_inputs:top.rows.some(r=>r[1]==='clar')?['chest_measurement_cm']:[],
+      unknown_product_facts:top.rows.filter(r=>r[1]==='unk').map(r=>r[0]).concat(top.pid==='CG'?['Hood fits over a climbing helmet']:[]),
+      evidence:top.rows.filter(r=>r[1]==='ok'||r[1]==='no').map(r=>r[2]),
+      purchase_options:top.st==='ok'?['Ridgeline site (demo)','Authorized retailer (demo, stock not verified)']:[],
+      freshness:'sample data',next_step:nextStep(top,S.mode)};
+    document.getElementById('jsonTitle').textContent='Decision response · evaluate_product_requirements';
+  } else {
+    j={source:S.mode==='basic'?'basic product feed':'enriched product feed',title:P[top.pid].name,price_gbp:P[top.pid].price,
+      attributes:S.mode==='basic'?['3-layer fabric','taped seams']:top.rows.filter(r=>r[1]==='ok'||r[1]==='no').map(r=>r[0]+': '+r[2]),
+      note:'No clarification or structured evaluation available'};
+    document.getElementById('jsonTitle').textContent='What the agent can read · no service';
+  }
+  document.getElementById('json').innerHTML=hl(j);
+  document.getElementById('modes').innerHTML=MODES.map(([k,l])=>{const v=best(S.sc,k,ctx).top;return `<div class="mode ${k===S.mode?'cur':''}"><div class="mt">${l}</div>${badge(...LBL[v.st])}<div class="small" style="margin-top:6px;color:var(--ink-2)">${{ok:'All requirements verified',clar:'Verified, awaiting one shopper detail',unk:v.rows.filter(r=>r[1]==='unk').length+' requirement(s) unknown',no:'Excluded with a stated reason'}[v.st]}</div></div>`}).join('');
+  document.getElementById('pap').innerHTML=hl({protocol_version:'1.0',organization:{name:'Ridgeline Outdoor (fictional)',domain:'ridgeline.example'},apis:[{type:'mcp',url:'https://ridgeline.example/agents/mcp',operated_by:'DaVinci Commerce (test)',access:['public_product_research']}],website:'https://ridgeline.example'});
+  const send=document.getElementById('aSend');
+  if(send){send.onclick=()=>{const v=document.getElementById('aChest').value,n=Number(v);if(!v||n<70||n>140){document.getElementById('aErr').textContent='Enter a chest measurement between 70 and 140 cm';return}S.chest=n;S.fit=document.getElementById('aFit').value;render()};
+    document.getElementById('aChest').oninput=()=>document.getElementById('aErr').textContent='';
+    const c=document.getElementById('aClr');if(c)c.onclick=()=>{S.chest=null;render()}}
+}
+
+function jacket(col){return `<svg width="54" height="62" viewBox="0 0 54 62" aria-hidden="true"><path d="M18 4c3-3 15-3 18 0l3 7 11 6v37c0 3-2 5-5 5H9c-3 0-5-2-5-5V17l11-6z" fill="${col}"/><path d="M27 10v49" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/><path d="M19 5c2 5 14 5 16 0" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/></svg>`}
+function renderHuman(){
+  const ctx={appr:S.published,chest:S.chest,fit:S.fit},cg=verdict('CG','s1','service',ctx),mp=verdict('MP','s1','service',ctx);
+  document.querySelectorAll('#fbSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.f==='text')===S.fallback));
+  const lead=cg.st==='ok'?'Cairngorm 3L Shell fits your trip. Size '+cg.size+' over a thick fleece.':cg.st==='clar'?'Two options checked. One fit question remains.':'Two options checked. The Cairngorm may fit, but layering clearance is not yet verified.';
+  const appr=S.published.layer==='approved';
+  const fitOut=!appr?`<div class="fitout" style="background:var(--unk-bg);color:#6B4100">Garment guidance is awaiting brand approval, so a size can't be suggested yet.</div>`
+    :S.chest==null?`<div class="fitout" style="background:#fff;color:var(--ink-2)">Layering guidance available. A size needs your chest measurement.</div>`
+    :cg.size?`<div class="fitout" style="background:var(--ok-bg);color:#0E5A33"><b>Size ${cg.size}</b> · ${cg.rows.find(r=>r[0]==='Fits over a thick fleece')[2].replace(/^Size \w+: /,'')} (sample fit rule, ${S.fit} fit).</div>`
+    :`<div class="fitout" style="background:var(--no-bg);color:var(--no)">${cg.rows.find(r=>r[0]==='Fits over a thick fleece')[2]}. Consider a thinner layer.</div>`;
+  const card=`<div class="bs">
+    <div class="bs-hero"><svg viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 96V62l70-26 60 18 90-40 80 34 70-22 90 30 60-18 80 20v38z" fill="#CFE0D3"/><path d="M0 96V74l90-18 70 14 110-30 90 26 80-14 90 22 70-10v32z" fill="#8FB49D"/><path d="M0 96V84l120-12 90 8 120-16 110 14 90-6 70 10v14z" fill="#2F6B50"/></svg><div class="wm">RIDGELINE OUTDOOR</div></div>
+    <div class="prods">
+      <div class="prod ${cg.st==='ok'||cg.st==='clar'?'sel':''}"><div class="pi">${jacket(P.CG.col)}</div><div><div class="pn">Cairngorm 3L Shell</div><div class="pp">£185</div>${badge(...LBL[cg.st])}<ul>${P.CG.bul.map(b=>`<li>${b}</li>`).join('')}</ul></div></div>
+      <div class="prod"><div class="pi">${jacket(P.MP.col)}</div><div><div class="pn">Munro Packable</div><div class="pp">£140</div>${badge(...LBL[mp.st])}<ul><li>Approved limitation: light rain only</li><li>${P.MP.bul[1]}</li></ul></div></div>
+    </div>
+    <div class="fit"><h4>Check the fit with your layers</h4><div class="small" style="color:var(--ink-2)">You plan to wear a thick fleece. Add your chest measurement.</div>
+      <div class="fitrow"><div class="field"><label>Chest (cm)</label><input id="hChest" type="number" placeholder="96" value="${S.chest??''}"></div>
+      <div class="seg" id="hFit"><button data-fit="regular" class="${S.fit==='regular'?'on':''}">Regular</button><button data-fit="roomy" class="${S.fit==='roomy'?'on':''}">Roomy</button></div>
+      <button class="btn brand" id="hGo">Check fit</button></div><div class="err" id="hErr"></div>${fitOut}
+      <div class="small muted" style="margin-top:6px">A size is suggested only when approved garment measurements support it.</div></div>
+    <details class="acc"><summary>Why these products?</summary><div>Both are Ridgeline rain shells within budget. The Cairngorm is built for sustained rain on multi-day trips; the Munro is lighter but approved for light rain only. Results cover Ridgeline's catalog only, not the whole market.</div></details>
+    <details class="acc"><summary>Evidence and limitations</summary><div>Sustained rain: spec + 31 reviews (fictional). Sizing: sample fit rule from garment measurements; 84 reviews mention sizing up over fleece, which supports but does not set a size. Not designed for alpine winter${S.published.alpine==='approved'?' (approved)':' (awaiting approval)'}. Hood fit over a helmet: unknown.</div></details>
+    <div class="buy"><span style="font-weight:600;margin-right:4px">Choose a purchase route</span><button class="btn brand">Ridgeline site · demo</button><button class="btn">Authorized retailer · demo</button><span class="small muted">Retailer stock not verified</span></div>
+  </div>`;
+  const text=`<div class="bs" style="padding:16px;line-height:1.7">The Ridgeline Cairngorm 3L Shell (£185) is built for sustained rain on multi-day hikes and is within your budget. ${cg.size?'Over a thick fleece, size '+cg.size+' meets the sample fit rule for a '+S.chest+' cm chest.':appr?'To suggest a size over a thick fleece, I need your chest measurement.':'Layering clearance over a thick fleece is not yet verified by the brand.'} The Munro Packable (£140) is lighter but approved for light rain only. Not known: whether the hood fits over a climbing helmet. You can buy from the Ridgeline site or an authorized retailer (demo links; retailer stock not verified).</div>`;
+  document.getElementById('chat').innerHTML=`<div class="bub-u">I need rain protection for a 3-day Highland hike, under £200, worn over a thick fleece.</div>
+    <div class="bub-a"><div class="av">AI</div><div style="padding-top:4px">${lead}</div></div>${S.fallback?text:card}`;
+  document.getElementById('know').innerHTML=cg.rows.map(r=>`<div class="row"><div>${r[0]}<div class="small muted">${r[2]}</div></div>${badge(...RL[r[1]])}</div>`).join('')+`<div class="row"><div>Hood fits over a helmet<div class="small muted">No evidence yet</div></div>${badge(...RL.unk)}</div>`;
+  document.getElementById('gap').innerHTML=appr?`<div class="callout ok"><b>Garment guidance approved.</b> Sizes are now suggested from measurements, for humans and agents alike.</div>`
+    :`<div class="callout"><b>Brand evidence needed.</b> Confirm layering guidance from garment measurements to complete the fit check. <a href="#" id="toPortal" style="color:inherit;font-weight:600">Open brand portal →</a></div>`;
+  if(!S.fallback){
+    document.getElementById('hGo').onclick=()=>{const v=document.getElementById('hChest').value,n=Number(v);if(!v||n<70||n>140){document.getElementById('hErr').textContent='Enter a chest measurement between 70 and 140 cm';return}S.chest=n;render()};
+    document.getElementById('hChest').oninput=()=>document.getElementById('hErr').textContent='';
+    document.querySelectorAll('#hFit button').forEach(b=>b.onclick=()=>{S.fit=b.dataset.fit;render()});
+  }
+  const tp=document.getElementById('toPortal');if(tp)tp.onclick=e=>{e.preventDefault();S.view='portal';S.sel='layer';render()};
+}
+
+const Q={
+  layer:{t:'Layering guidance · Cairngorm 3L',src:[['SP','Product specification v2','Garment chest by size: S 104, M 112, L 120, XL 128 cm'],['CS','Redacted support records (12)','Customers reported tightness over a thick fleece'],['RV','Review feedback (84)','Many sized up over fleece; experience varies']],
+    prop:'Over a thick fleece, choose a size whose garment chest exceeds body chest by at least 22 cm (28 cm for a roomy fit). Feedback alone does not establish a size.',
+    before:'Layering clearance: unknown. No size can be suggested.',after:'Layering guidance available. Size suggested once the shopper gives a chest measurement.'},
+  alpine:{t:'Limitation · not for alpine winter',src:[['PT','Product team brief','Uninsulated shell; not tested for alpine winter use'],['SP','Product specification v2','No helmet-compatible hood test; no snow skirt']],
+    prop:'Not designed for alpine winter climbing.',before:'Alpine scenario: no verified suitable product; suitability unknown.',after:'Alpine scenario: not suitable, with an approved reason.'},
+  winter:{t:'Claim · suitable for sub-zero arctic use',src:[['RV','Review feedback (1)','One reviewer used it in sub-zero conditions'],['SP','Product specification v2','No insulation; no cold-rating test']],
+    prop:'Suitable for sub-zero arctic conditions.',before:'Claim not published.',after:'Would publish an unsupported claim. Keep on hold.'}
+};
+const QS={pending:['Pending','b-unk'],approved:['Approved','b-ok'],held:['Held','b-no']};
+function evalTable(){
+  const ctx={appr:S.published,chest:S.chest,fit:S.fit};
+  const pos=['s1','s2'],cells=MODES.map(([k])=>pos.filter(s=>best(s,k,ctx).top.st==='ok').length);
+  const neg=MODES.map(([k])=>best('s3',k,ctx).top.st);
+  return `<tr><th></th>${MODES.map(m=>`<th>${m[1]}</th>`).join('')}</tr>
+   <tr><td>Positive scenarios with a verified recommendation</td>${cells.map(c=>`<td><span class="num-big">${c}</span> <span class="muted">of 2</span></td>`).join('')}</tr>
+   <tr><td>Negative scenario (alpine)</td>${neg.map(s=>`<td>${s==='no'?'<span style="color:var(--ok);font-weight:600">Excluded</span>'+'<div class="small muted" style="margin-top:4px">supported exclusion</div>':'<span style="color:var(--unk);font-weight:600">Unknown</span>'+'<div class="small muted" style="margin-top:4px">insufficient evidence</div>'}</td>`).join('')}</tr>`;
+}
+function renderPortal(){
+  document.getElementById('queue').innerHTML=Object.entries(Q).map(([k,q])=>`<div class="q ${k===S.sel?'sel':''}" data-q="${k}"><div class="qt"><span>${q.t}</span>${badge(...QS[S.appr[k]])}</div></div>`).join('');
+  const q=Q[S.sel],st=S.appr[S.sel];
+  document.getElementById('detail').innerHTML=`<h3 style="margin-top:14px">Sources</h3>${q.src.map(s=>`<div class="src"><div class="ic">${s[0]}</div><div><div style="font-weight:500">${s[1]} <span class="chip" style="font-size:11px;padding:1px 6px">Sample record</span></div><div class="muted">${s[2]}</div></div></div>`).join('')}
+    <div class="prop"><div style="font-weight:600;font-size:13px">Proposed answer</div><p>${q.prop}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${st==='approved'?`<span class="badge b-ok"><span class="dot"></span>Approved</span><button class="btn" data-act="revoke">Revoke</button>`:`<button class="btn pri" data-act="approve" ${S.sel==='winter'?'disabled title="Evidence required before approval"':''}>Approve</button><button class="btn" data-act="hold">Hold</button><button class="btn ghost" data-act="expert">Ask expert</button>`}</div>
+    ${S.sel==='winter'&&st!=='approved'?'<div class="small" style="margin-top:8px;color:var(--no)">Unsupported claim: one review and no test evidence. Recommended action: hold.</div>':''}</div>`;
+  document.getElementById('preview').innerHTML=`<div class="pv"><span class="badge b-n">Current</span><div style="margin-top:8px">${S.published[S.sel]==='approved'?q.after:q.before}</div></div><div class="arrow">↓</div><div class="pv" style="background:var(--dv-50);border-color:var(--dv-100)"><span class="badge" style="background:var(--dv-100);color:var(--dv-700)">${st==='approved'?'Approved draft · publish to apply':'Proposed update'}</span><div style="margin-top:8px">${q.after}</div></div>`;
+  const uq=[];if(S.published.layer!=='approved')uq.push(['Layering clearance over a thick fleece','needs product evidence']);if(S.published.alpine!=='approved')uq.push(['Alpine winter suitability','limitation awaiting approval']);uq.push(['Hood fits over a climbing helmet','needs product evidence'],['Delivery date at retailers','seller data unavailable']);
+  document.getElementById('uq').innerHTML=uq.map(u=>`<div class="uq"><span>${u[0]}</span><span class="muted small">${u[1]}</span></div>`).join('');
+  document.getElementById('conn').innerHTML=[['Product feed (ACP)','External route · not connected'],['Google Merchant Center','External route · not connected'],['Page markup (JSON-LD)','External route · not connected'],['Brand MCP server','In-browser local engine'],['ChatGPT app (BrandStore)','External route · not connected'],['PAP discovery','Optional test']].map(c=>`<div class="conn"><span>${c[0]}</span>${badge(c[1],'b-n')}</div>`).join('');
+  document.getElementById('ev').innerHTML=evalTable();
+  document.querySelectorAll('.q').forEach(e=>e.onclick=()=>{S.sel=e.dataset.q;render()});
+  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;if(a==='approve'){if(S.sel==='winter'){notify('Unsupported claim blocked. Request evidence from the product team.');return;}S.appr[S.sel]='approved'}else if(a==='hold')S.appr[S.sel]='held';else if(a==='revoke'){S.appr[S.sel]='pending';S.published[S.sel]='pending';S.release++;notify('Claim revoked from the local service.')}else{S.expertRequests[S.sel]=true;notify('Evidence request recorded for the product team.');render();return}render()});
+}
+function confirmWinter(){const d=document.getElementById('detail');if(d.dataset.warned){return true}d.dataset.warned=1;const m=document.createElement('div');m.className='small';m.style.cssText='margin-top:8px;color:var(--no);font-weight:600';m.textContent='Approving publishes an unsupported claim to every channel. Select Approve again to confirm.';d.querySelector('.prop').appendChild(m);return false}
+
+function render(){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===S.view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
+  renderAgent();renderHuman();renderPortal();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('.tab');if(t){S.view=t.dataset.v;render();return}
+  const sc=e.target.closest('[data-sc]');if(sc){S.sc=sc.dataset.sc;render();return}
+  const md=e.target.closest('[data-md]');if(md){S.mode=md.dataset.md;render();return}
+  const fb=e.target.closest('#fbSeg button');if(fb){S.fallback=fb.dataset.f==='text';render()}
+});
+// Prototype runtime. Fixture transport never sends requests to example domains.
+S.published={layer:'pending',alpine:'pending',winter:'held'};
+S.expertRequests={};S.release=1;S.audit=[];
+try{const saved=JSON.parse(localStorage.getItem('dv-prototype-v2')||'null');if(saved){for(const k of ['appr','published','expertRequests','release','chest','fit','audit'])if(saved[k]!==undefined)S[k]=saved[k];}}catch{}
+const PAP={condition:'valid',trace:[],exchange:null,busy:false,selected:-1,run:0};
+function escapeHTML(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function notify(message){const e=document.getElementById('toast');e.textContent=message;e.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.classList.remove('show'),3600);}
+function resetDemo(){if(PAP.busy){notify('Wait for the discovery test to finish.');return;}Object.assign(S,{view:'agent',sc:'s1',mode:'service',chest:null,fit:'regular',fallback:false,sel:'layer',appr:{layer:'pending',alpine:'pending',winter:'held'},published:{layer:'pending',alpine:'pending',winter:'held'},expertRequests:{},release:1,audit:[]});PAP.trace=[];PAP.exchange=null;PAP.condition='valid';localStorage.removeItem('dv-prototype-v2');render();notify('Demo reset. Start with an unpublished layering answer.');}
+function publishKnowledge(){const changes=Object.keys(S.appr).filter(k=>k!=='winter'&&S.appr[k]!==S.published[k]);if(!changes.length){notify('No approved changes to publish. Review an answer in the brand portal first.');return;}changes.forEach(k=>S.published[k]=S.appr[k]);S.release++;S.audit.unshift({at:new Date().toLocaleTimeString(),message:'Published '+changes.map(k=>Q[k].t).join(', '),version:S.release});if(S.audit.length>10)S.audit.pop();render();notify('Local service v'+S.release+' published. Both shopper views now use this version. External feeds remain disconnected.');}
+function serviceResponse(sc=S.sc,mode='service',context={appr:S.published,chest:S.chest,fit:S.fit}){
+ const {top,all}=best(sc,mode,context);
+ return {catalog_scope:'Ridgeline Outdoor · fictional brand catalog',knowledge_version:'v'+S.release,candidates:all.map(v=>({id:P[v.pid].id+(v.size?'-'+v.size:''),name:P[v.pid].name,status:LBL[v.st][0],size:v.size||null})),requirements_met:top.rows.filter(r=>r[1]==='ok').map(r=>r[0]),requirements_not_met:top.rows.filter(r=>r[1]==='no').map(r=>({requirement:r[0],reason:r[2]})),missing_user_inputs:top.rows.filter(r=>r[1]==='clar').map(()=> 'chest_measurement_cm'),unknown_product_facts:top.rows.filter(r=>r[1]==='unk').map(r=>r[0]),trade_offs:sc==='s1'?['Packability and weather-use guidance differ between the two products.']:[],evidence:top.rows.filter(r=>['ok','no'].includes(r[1])).map(r=>({requirement:r[0],basis:r[2],data:'fictional sample'})),purchase_options:top.st==='ok'?[{seller:'Ridgeline direct',url:'https://ridgeline.example/products/'+P[top.pid].id,availability:'unknown'},{seller:'Authorized retailer',url:'https://retailer.example/products/'+P[top.pid].id,availability:'unknown'}]:[],freshness:{knowledge:'Local published version '+S.release,offers:'No live inventory connection'},next_step:nextStep(top,mode)};
+}
+function sampleManifest(condition=PAP.condition){
+ const doc={protocol_version:'1.0',organization:{name:'Ridgeline Outdoor',domain:'ridgeline.example'},apis:[{type:'mcp',url:'https://ridgeline.example/agents/mcp',description:'Public product research: find products, check requirements, compare options and retrieve seller links.'}]};
+ if(condition==='domain')doc.organization.domain='different-brand.example';
+ if(condition==='version')doc.protocol_version='2.0';
+ if(condition==='endpoint')doc.apis[0].url='http://ridgeline.example/agents/mcp';
+ if(condition==='missing')doc.apis=[];
+ return doc;
+}
+function validateDiscovery(doc,source='https://ridgeline.example/.well-known/poppy.json'){
+ const u=new URL(source);if(u.protocol!=='https:'||u.pathname!=='/.well-known/poppy.json'||u.search)throw Error('Discovery location must be HTTPS at /.well-known/poppy.json without a query.');
+ if(!doc.organization?.name||doc.organization.domain?.toLowerCase()!==u.host.toLowerCase())throw Error('Organization domain does not match the host serving the document.');
+ if(!/^1\.\d+$/.test(doc.protocol_version))throw Error('No compatible protocol version. This test client implements the 1.x discovery subset.');
+ const api=doc.apis?.find(a=>a.type==='mcp');if(!api)throw Error('No supported MCP interface is advertised in this test fixture.');
+ const e=new URL(api.url);if(e.protocol!=='https:')throw Error('MCP endpoint must use HTTPS.');
+ return {company:doc.organization.name,domain:doc.organization.domain,version:doc.protocol_version,mcp:api.url};
+}
+const TOOL_DEFS=[{name:'find_products_for_need',description:'Find candidates in this brand catalog for the stated scenario.',inputSchema:{type:'object',properties:{scenario_id:{type:'string',enum:['s1','s2','s3']}},required:['scenario_id']}},{name:'evaluate_product_requirements',description:'Evaluate requirements using published evidence. Missing shopper measurements and missing product facts are separate.',inputSchema:{type:'object',properties:{scenario_id:{type:'string',enum:['s1','s2','s3']},chest_measurement_cm:{type:'number',minimum:70,maximum:140},preferred_fit:{type:'string',enum:['regular','roomy']}},required:['scenario_id']}},{name:'compare_products',description:'Compare two products within the represented catalog.',inputSchema:{type:'object',properties:{scenario_id:{type:'string',enum:['s1','s2','s3']}},required:['scenario_id']}},{name:'get_purchase_options',description:'Return demo seller links. Stock and delivery are unknown.',inputSchema:{type:'object',properties:{scenario_id:{type:'string',enum:['s1','s2','s3']}},required:['scenario_id']}}];
+function fixtureRPC(request){
+ const base={jsonrpc:'2.0',id:request.id};
+ if(request.method==='tools/list')return {...base,result:{tools:TOOL_DEFS}};
+ if(request.method!=='tools/call')return {...base,error:{code:-32601,message:'Method not implemented by the local fixture'}};
+ const name=request.params?.name,args=request.params?.arguments||{};
+ if(!TOOL_DEFS.some(t=>t.name===name))return {...base,error:{code:-32602,message:'Only the four advertised public research tools are available. No account or purchase action is implemented.'}};
+ if(!SC[args.scenario_id])return {...base,error:{code:-32602,message:'Unknown scenario_id'}};
+ const chest=args.chest_measurement_cm??S.chest;
+ if(chest!==null&&(!Number.isFinite(chest)||chest<70||chest>140))return {...base,error:{code:-32602,message:'Measurement must be a finite number from 70 to 140 cm'}};
+ const fit=args.preferred_fit||S.fit;if(!['regular','roomy'].includes(fit))return {...base,error:{code:-32602,message:'Unsupported preferred_fit'}};
+ const result=serviceResponse(args.scenario_id,'service',{appr:S.published,chest,fit});
+ let data=name==='find_products_for_need'?{catalog_scope:result.catalog_scope,candidates:result.candidates}:name==='get_purchase_options'?{purchase_options:result.purchase_options,freshness:result.freshness}:result;
+ return {...base,result:{content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data,isError:false}};
+}
+function setPapCase(value){if(PAP.busy)return;PAP.condition=value;PAP.trace=[];PAP.exchange=null;renderPap();}
+function renderPap(){
+ document.getElementById('papCase').value=PAP.condition;document.getElementById('papCase').disabled=PAP.busy;
+ document.getElementById('papRun').disabled=PAP.busy;document.getElementById('papRun').textContent=PAP.busy?'Running fixture test…':'Run discovery test';
+ document.getElementById('papDocument').textContent=JSON.stringify(sampleManifest(),null,2);
+ const st=document.getElementById('papStatus'),failed=PAP.trace.some(t=>t.fail);st.textContent=PAP.busy?'Running':failed?'Stopped':PAP.trace.length?'Complete':'Ready';st.className='badge '+(failed?'b-no':PAP.busy?'b-clar':PAP.trace.length?'b-ok':'b-n');
+ document.getElementById('papTrace').innerHTML=PAP.trace.length?PAP.trace.map((t,i)=>`<div class="trace-item ${t.fail?'fail':''}"><button onclick="selectExchange(${i})"><b>${escapeHTML(t.title)}</b><small>${escapeHTML(t.description)}</small><span class="timing">${t.elapsed} ms</span></button></div>`).join(''):'<div class="trace-empty">Run the test to inspect discovery, field checks, tool enumeration and the computed decision.</div>';
+ document.getElementById('papExchange').textContent=PAP.exchange?JSON.stringify(PAP.exchange,null,2):'Select a trace event to inspect its request and response.';
+}
+function selectExchange(i){PAP.exchange=PAP.trace[i]?.exchange;PAP.selected=i;renderPap();}
+async function runPap(){
+ if(PAP.busy)return;PAP.busy=true;PAP.trace=[];PAP.exchange=null;const start=performance.now(),run=++PAP.run,doc=sampleManifest();renderPap();
+ const add=async(title,description,exchange,fail=false)=>{await new Promise(r=>setTimeout(r,220));if(run!==PAP.run)return;PAP.trace.push({title,description,exchange,fail,elapsed:Math.round(performance.now()-start)});PAP.exchange=exchange;renderPap();};
+ try{
+ await add('Read brand discovery document','Fixture GET · no external network request',{request:{method:'GET',url:'https://ridgeline.example/.well-known/poppy.json',transport:'in-browser fixture'},response:{status:200,body:doc}});
+ const identity=validateDiscovery(doc);await add('Validate discovery fields','Brand domain, compatible version and HTTPS endpoint verified in the fixture',{checks:{domain_match:true,compatible_version:true,https_endpoint:true},identity,not_checked:['OAuth issuer metadata','PAP signed sessions','Redirect handling','Full conformance']});
+ const listRequest={jsonrpc:'2.0',id:1,method:'tools/list',params:{}},listResponse=fixtureRPC(listRequest);await add('Inspect advertised research tools','Four local tool contracts · MCP transport and lifecycle are not implemented',{request:listRequest,response:listResponse});
+ const search={jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'find_products_for_need',arguments:{scenario_id:S.sc}}};await add('Find candidates for the current scenario',SC[S.sc].label,{request:search,response:fixtureRPC(search)});
+ const evaluate={jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'evaluate_product_requirements',arguments:{scenario_id:S.sc,...(S.chest===null?{}:{chest_measurement_cm:S.chest}),preferred_fit:S.fit}}},response=fixtureRPC(evaluate);await add('Evaluate with the shared decision engine','Computed using local published knowledge v'+S.release,{request:evaluate,response});
+ const result=response.result.structuredContent;await add('Return the next supported step',result.next_step,{decision:result,access:'Public research only',note:'No signed session, real merchant discovery or autonomous host selection is demonstrated.'});
+ }catch(e){await add('Discovery stopped',e.message,{error:{message:e.message},tool_calls_executed:0,meaning:'Client-side discovery validation failure; not a wire-protocol error response.'},true);}
+ PAP.busy=false;renderPap();
+}
+function papAccessTest(){const request={jsonrpc:'2.0',id:99,method:'tools/call',params:{name:'place_order',arguments:{scenario_id:S.sc}}},response=fixtureRPC(request);PAP.trace.push({title:'Unadvertised action rejected',description:'No customer account or payment capability exists in this fixture.',elapsed:0,exchange:{request,response},fail:true});PAP.exchange={request,response};renderPap();}
+function downloadManifest(){const b=new Blob([JSON.stringify(sampleManifest(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='poppy-sample.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);notify('Sample discovery document downloaded.');}
+function purchaseDemo(seller){const response=serviceResponse(),candidate=response.candidates.find(c=>c.status==='Verified match');document.getElementById('handoffBody').innerHTML=`<div class="eyebrow">DEMO PURCHASE HANDOFF</div><h2>${escapeHTML(seller)}</h2><p>${candidate?escapeHTML(candidate.name)+(candidate.size?' · size '+escapeHTML(candidate.size):''):'No verified product selected. Review the unresolved requirements before buying.'}</p><div class="callout">No order is placed. Price is sample data; stock and delivery are not connected.</div><p class="small muted">A production integration would open the correct authorized seller/product page.</p>`;document.getElementById('handoff').showModal();}
+function renderHuman(){
+ const sc=SC[S.sc],ctx={appr:S.published,chest:S.chest,fit:S.fit},{top,all}=best(S.sc,'service',ctx),response=serviceResponse();
+ document.querySelectorAll('#fbSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.f==='text')===S.fallback));
+ const intro=headline(S.sc,top),isFit=sc.reqs.some(r=>r[0]==='layer'),ready=S.published.layer==='approved';
+ const evidence=top.rows.filter(r=>['ok','no'].includes(r[1])).map(r=>`<li><b>${escapeHTML(r[0])}:</b> ${escapeHTML(r[2])}</li>`).join('');
+ const comparison=all.map(v=>`<div class="prod ${v.st==='ok'?'sel':''}"><div class="pi">${jacket(P[v.pid].col)}</div><div><div class="pn">${P[v.pid].name}</div><div class="pp">£${P[v.pid].price}</div>${badge(...LBL[v.st])}<ul>${v.rows.map(r=>`<li>${escapeHTML(r[0])}: ${RL[r[1]][0]}</li>`).join('')}</ul></div></div>`).join('');
+ const fit=isFit?`<div class="fit"><h4>Check the fit with your layers</h4><div class="small">Heavy fleece is already specified. Your measurements help us evaluate clearance.</div><div class="fitrow"><div class="field"><label for="hChest">Chest measurement (cm)</label><input id="hChest" type="number" min="70" max="140" step="0.1" placeholder="e.g. 96" value="${S.chest??''}"></div><div class="field"><label for="hFitSelect">Preferred fit</label><select id="hFitSelect"><option value="regular" ${S.fit==='regular'?'selected':''}>Regular</option><option value="roomy" ${S.fit==='roomy'?'selected':''}>Roomy</option></select></div><button class="btn brand" id="hGo">Check fit</button></div><div id="hErr" class="err" aria-live="polite"></div><div class="fitout" style="background:white">${ready?escapeHTML(top.rows.find(r=>r[0]==='Fits over a thick fleece')?.[2]||intro):'Layering guidance is not published. A measurement alone cannot verify the fit.'}</div><p class="small muted">Fictional measurements and sample ease rule; this is not a validated sizing model.</p></div>`:'';
+ const routes=`<div class="buy"><b>Purchase options</b><button class="btn brand" onclick="purchaseDemo('Ridgeline direct')">Brand site · demo</button><button class="btn" onclick="purchaseDemo('Authorized retailer')">Retailer · demo</button><span class="small muted">Stock and delivery not verified</span></div>`;
+ const contents=`<div class="bs"><div class="bs-hero"><svg viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><rect width="600" height="120" fill="#E5EEE8"/><path d="M0 120V75L80 40 150 65 250 15 340 65 420 35 520 65 600 25V120" fill="#AAC7B5"/><path d="M0 120V105L130 55 250 90 380 50 490 90 600 65V120" fill="#638E77"/><path d="M0 120V105L130 95 280 110 400 80 600 105V120" fill="#24543F"/></svg><div class="wm">RIDGELINE OUTDOOR</div><div class="hero-label">${escapeHTML(sc.label)} / product comparison</div></div><div class="prods">${comparison}</div>${fit}<details class="acc"><summary>Why these options?</summary><div>${escapeHTML(intro)} Results cover Ridgeline’s sample catalog, not the whole market.</div></details><details class="acc"><summary>Evidence and limitations</summary><div><ul>${evidence||'<li>No supported conclusion is available for these requirements.</li>'}</ul>${response.unknown_product_facts.length?'Unknown: '+escapeHTML(response.unknown_product_facts.join(', ')):''}<p>Only published knowledge appears here. Proposed answers remain in the brand portal.</p></div></details>${routes}</div>`;
+ const text=`<div class="bs" style="padding:20px"><h2>Ridgeline product evaluation</h2><p>${escapeHTML(intro)}</p>${top.rows.map(r=>`<p><b>${escapeHTML(r[0])} — ${RL[r[1]][0]}.</b> ${escapeHTML(r[2])}</p>`).join('')}<p><b>Next step:</b> ${escapeHTML(response.next_step)}</p><p>Only Ridgeline’s fictional catalog is evaluated. ${escapeHTML(response.freshness.offers)}.</p>${routes}</div>`;
+ document.getElementById('chat').innerHTML=`<div class="bub-u">${escapeHTML(sc.need)}</div><div class="bub-a"><div class="av">AI</div><div>${escapeHTML(intro)}</div></div>${S.fallback?text:contents}`;
+ document.getElementById('know').innerHTML=top.rows.map(r=>`<div class="row"><div>${escapeHTML(r[0])}<div class="small muted">${escapeHTML(r[2])}</div></div>${badge(...RL[r[1]])}</div>`).join('');
+ document.querySelector('.know .muted.small').textContent=P[top.pid].name+' · current scenario · local service v'+S.release;
+ const gaps=response.unknown_product_facts;
+ document.getElementById('gap').innerHTML=gaps.length?`<div class="callout"><b>Product evidence needed</b><p>${escapeHTML(gaps.join(', '))}</p><button class="btn" onclick="S.view='portal';S.sel=S.sc==='s3'?'alpine':'layer';render()">Open brand portal</button></div>`:`<div class="callout ok"><b>Published knowledge available</b><p>${top.st==='clar'?'One shopper input is still needed.':top.st==='no'?'The product is excluded for a stated reason.':'Requirements evaluated using the current local release.'}</p></div>`;
+ const go=document.getElementById('hGo');if(go)go.onclick=()=>{const raw=document.getElementById('hChest').value,n=Number(raw);if(!raw||!Number.isFinite(n)||n<70||n>140){document.getElementById('hErr').textContent='Enter a measurement between 70 and 140 cm.';return;}S.chest=n;S.fit=document.getElementById('hFitSelect').value;render();notify('Shopper details shared with the local service.');};
+}
+const renderPortalOriginal=renderPortal;
+renderPortal=function(){renderPortalOriginal();const detail=document.getElementById('detail');detail.dataset.warned='';if(S.expertRequests[S.sel]){const n=document.createElement('div');n.className='approval-note';n.textContent='Evidence request recorded · awaiting product team. Local demo task.';detail.appendChild(n);}const staged=S.appr[S.sel]==='approved'&&S.published[S.sel]!=='approved';if(staged){const n=document.createElement('div');n.className='approval-note';n.innerHTML='<b>Approved draft.</b> Publish changes to update the local service.';detail.appendChild(n);}const audit=document.createElement('div');audit.className='approval-note';audit.innerHTML='<b>Release activity</b>'+ (S.audit.length?S.audit.slice(0,3).map(a=>'<div class="small">'+escapeHTML(a.at+' · v'+a.version+' · '+a.message)+'</div>').join(''):'<div class="small muted">No local changes published yet.</div>');document.getElementById('conn').appendChild(audit);};
+const renderAgentOriginal=renderAgent;
+renderAgent=function(){renderAgentOriginal();if(S.mode==='service')document.getElementById('json').textContent=JSON.stringify(serviceResponse(),null,2);const send=document.getElementById('aSend');if(send)send.onclick=()=>{const raw=document.getElementById('aChest').value,n=Number(raw);if(!raw||!Number.isFinite(n)||n<70||n>140){document.getElementById('aErr').textContent='Enter a measurement between 70 and 140 cm.';return;}S.chest=n;S.fit=document.getElementById('aFit').value;render();notify('Response recomputed from the shared shopper context.');};};
+const renderOriginal=render;
+render=function(){renderOriginal();document.getElementById('versionLabel').textContent='Local release v'+S.release;renderPap();try{localStorage.setItem('dv-prototype-v2',JSON.stringify(S));}catch{}};
+
+render();
+</script>
+</body>
+</html>

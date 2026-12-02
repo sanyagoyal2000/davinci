@@ -1,0 +1,16 @@
+{
+  "name": "davinci-decision-service",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @davinci/server --filter @davinci/web dev",
+    "build": "pnpm --filter @davinci/web build",
+    "start": "pnpm --filter @davinci/server start",
+    "seed": "pnpm --filter @davinci/server seed",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm typecheck && pnpm --filter @davinci/engine test && pnpm --filter @davinci/server test && pnpm --filter @davinci/web test:e2e",
+    "test:unit": "pnpm --filter @davinci/engine test && pnpm --filter @davinci/server test",
+    "inspector": "npx @modelcontextprotocol/inspector"
+  }
+}

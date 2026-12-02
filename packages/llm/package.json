@@ -1,0 +1,12 @@
+{
+  "name": "@davinci/llm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": { "@anthropic-ai/sdk": "^1.16.0", "zod": "^4.6.7" },
+  "devDependencies": { "@types/node": "^20.17.0", "typescript": "^5.6.3" }
+}
